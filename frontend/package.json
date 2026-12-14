@@ -1,7 +1,7 @@
 {
   "name": "moby-market-frontend",
   "version": "1.0.0",
-  "description": "🐋 Moby Market - Premium Whale Trading Platform",
+  "description": "Research prototype for institutional DeFi on Solana: TWAP/VWAP execution, OTC and dark-pool designs, privacy pools.",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
