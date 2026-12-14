@@ -6,6 +6,8 @@
 [![Rust](https://img.shields.io/badge/rust-1.70+-orange.svg)](https://www.rust-lang.org)
 [![Governance](https://img.shields.io/badge/governance-decentralized-blue.svg)](https://en.wikipedia.org/wiki/Decentralized_governance)
 
+> **Updated December 2026: token design withdrawn.** This crate is a draft outside the Cargo workspace. The earlier idea of a Moby Market governance token (including staking pools with yields and a "MOBY" treasury token in the examples below) has been withdrawn; the token names and amounts in the examples are placeholders, not a token plan. Whether Moby Market ever has a token is for the community to decide by consensus, once it is ready for mainnet. Any token would be earned through contribution or protocol work and never sold, with no team, advisor or investor allocation, and the maintainer bound by the same rules as every contributor. Cryptuon Research is community-driven, with no company or legal entity behind it; a DAO will be formed as the community grows.
+
 ## 🎯 Overview
 
 Moby Governance is a sophisticated decentralized governance system specifically designed for whale trading protocols. It provides comprehensive governance capabilities including proposal management, liquid democracy, token staking, treasury management, parameter updates, protocol upgrades, and emergency response mechanisms.
@@ -200,7 +202,7 @@ use moby_governance::tokens::TokenAmount;
 // Create staking pool
 let pool_id = governance.token_system.create_staking_pool(
     "Long-term Governance Pool".to_string(),
-    rust_decimal::Decimal::new(15, 0), // 15% APY
+    rust_decimal::Decimal::new(0, 0), // reward rate parameter (no yield is offered)
     chrono::Duration::days(365),  // Min duration
     chrono::Duration::days(1095), // Max duration
     chrono::Duration::days(30),   // Unlock period
@@ -451,7 +453,7 @@ Built-in test scenarios for different governance situations:
 - ✅ Core governance infrastructure
 - ✅ Proposal and voting systems
 - ✅ Delegation and liquid democracy
-- ✅ Token staking and rewards
+- ✅ Draft staking and locking logic (no token, no rewards offered)
 - ✅ Treasury management
 - ✅ Parameter and upgrade systems
 - ✅ Emergency response framework
