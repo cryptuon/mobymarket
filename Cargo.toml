@@ -11,11 +11,8 @@ resolver = "2"
 
 [workspace.dependencies]
 # Solana ecosystem
-solana-program = "~1.16"
-anchor-lang = "~0.29"
-anchor-spl = "~0.29"
-spl-token = "~4.0"
-spl-associated-token-account = "~2.2"
+anchor-lang = "1.2"
+anchor-spl = "1.2"
 
 # Math and precision
 rust_decimal = { version = "1.32", features = ["serde-float"] }

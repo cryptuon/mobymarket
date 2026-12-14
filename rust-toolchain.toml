@@ -1,5 +1,6 @@
 [toolchain]
-channel = "1.70.0"
-components = ["rustfmt", "clippy", "rust-src"]
-targets = ["wasm32-unknown-unknown"]
+# Track current stable. The previous 1.70.0 pin could not build the current
+# Anchor/Solana dependency set.
+channel = "stable"
+components = ["rustfmt", "clippy"]
 profile = "minimal"

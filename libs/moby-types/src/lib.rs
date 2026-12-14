@@ -15,13 +15,12 @@ pub use utils::*;
 
 // Re-export external dependencies that clients commonly need
 pub use anchor_lang;
-pub use solana_program;
 pub use moby_math::{Price, SlippageCalculator};
 
 // Common type aliases for whale trading
 pub type WhaleAmount = u64;
 pub type Timestamp = i64;
-pub type AccountKey = solana_program::pubkey::Pubkey;
+pub type AccountKey = anchor_lang::prelude::Pubkey;
 
 #[cfg(test)]
 mod tests {

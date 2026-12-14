@@ -20,12 +20,9 @@ bytemuck.workspace = true
 arrayref.workspace = true
 
 # Solana ecosystem
-solana-program.workspace = true
-anchor-lang = { workspace = true, optional = true }
-spl-token.workspace = true
+anchor-lang = { workspace = true }
 
 # Cryptography
-curve25519-dalek.workspace = true
 ed25519-dalek.workspace = true
 sha3.workspace = true
 
@@ -47,5 +44,6 @@ path = "src/lib.rs"
 
 [features]
 default = ["anchor"]
-anchor = ["anchor-lang"]
+# anchor-lang is always required (the types derive Anchor traits); the feature is kept for compatibility
+anchor = []
 no-entrypoint = []
