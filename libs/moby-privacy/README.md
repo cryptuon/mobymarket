@@ -6,6 +6,11 @@
 [![Rust](https://img.shields.io/badge/rust-1.70+-orange.svg)](https://www.rust-lang.org)
 [![Privacy](https://img.shields.io/badge/privacy-zero--knowledge-blue.svg)](https://en.wikipedia.org/wiki/Zero-knowledge_proof)
 
+> **Warning: mock cryptography.** The proof systems in this crate (Groth16, PLONK,
+> Bulletproofs) are placeholders: proof generation returns fixed bytes and verification
+> returns `true`. The "Pedersen" commitment is a SHA-256 hash. The crate does not compile
+> yet. Do not use it for anything that needs privacy or soundness.
+
 ## 🎯 Overview
 
 Moby Privacy is a comprehensive zero-knowledge proof privacy system designed specifically for whale trading operations. It enables large-scale traders to execute transactions with complete privacy while maintaining regulatory compliance through selective disclosure mechanisms.

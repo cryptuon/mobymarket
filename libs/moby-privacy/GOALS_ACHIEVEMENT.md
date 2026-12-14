@@ -1,3 +1,8 @@
+> **Status note (December 2026):** this summary predates a review that found the crate
+> does not compile and that the proof systems and Pedersen commitments are mock
+> implementations (verification always returns true). Read the "EXCEEDED" marks below as
+> scaffolding written, not working cryptography.
+
 # Goals Achievement Summary - Moby Privacy
 
 ## 🎯 Original Goals vs Implementation

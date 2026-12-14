@@ -6,9 +6,17 @@
     layouts may change. Production use at your own risk.
     Issues + PRs welcome — see the [GitHub repo](https://github.com/cryptuon/mobymarket).
 
+!!! note "Status, December 2026: research prototype"
+
+    Only the `moby-math` crate builds and is tested today. The privacy crate's
+    zero-knowledge proofs are mock implementations, there are no on-chain
+    programs yet, and dark pools, RFQ and the OTC marketplace are designs.
+    The guides on this site describe the intended product. See the
+    [status table](https://github.com/cryptuon/mobymarket#status).
+
 > **Finally, a trading platform built for whales.**
 
-MobyMarket is an institutional-grade DeFi trading platform designed for traders moving size that would otherwise move markets. It combines an OTC marketplace, sophisticated execution algorithms (TWAP / VWAP), and zero-knowledge privacy features on top of Solana, with a roadmap toward multi-chain support.
+MobyMarket is a design for an institutional DeFi trading platform for traders moving size that would otherwise move markets. It combines an OTC marketplace, sophisticated execution algorithms (TWAP / VWAP), and zero-knowledge privacy features on top of Solana, with a roadmap toward multi-chain support.
 
 ## What problem does it solve?
 

@@ -8,6 +8,14 @@
 
 > **The execution leg for institutional DeFi and tokenized RWAs on Solana.**
 
+> **Status, December 2026: research prototype.** This repo is a design plus Rust libraries
+> at different stages. `moby-math` (fixed-point and slippage math) builds and is tested in
+> CI. The privacy, types, oracle and trading crates **do not compile yet**, the
+> zero-knowledge proof and Pedersen commitment code are **mock implementations** (proof
+> verification always succeeds), and there are **no on-chain programs** in the repo. Dark
+> pools, RFQ and the OTC marketplace are designs, not code. See [Status](#status) and the
+> [open issues](https://github.com/cryptuon/mobymarket/issues).
+
 - Marketing site: <https://mobymarket.cryptuon.com/>
 - Documentation: <https://docs.cryptuon.com/mobymarket/>
 - Source: <https://github.com/cryptuon/mobymarket>
@@ -24,10 +32,10 @@ broadcast every order. CEX OTC desks reintroduce counterparty risk and custody
 trust. Intent frameworks solve routing but rarely solve privacy or block-sized
 OTC clearing.
 
-Moby Market is the missing execution leg. It is open-source Rust infrastructure
-that lets institutions and tokenized-RWA issuers trade whale-sized size on
-Solana with the three properties that matter to a treasurer, a fund desk, or a
-compliance officer:
+Moby Market aims to be the missing execution leg: open-source Rust
+infrastructure that would let institutions and tokenized-RWA issuers trade
+whale-sized size on Solana with the three properties that matter to a
+treasurer, a fund desk, or a compliance officer:
 
 - **No market impact** — TWAP/VWAP shredding and OTC block clearing keep large
   orders off the public price.
@@ -37,8 +45,8 @@ compliance officer:
   on *how* to fill it, aligned with the 2026 move toward intent-based,
   atomically-composable execution.
 
-If tokenized RWAs and institutional capital are the flow, Moby Market is the
-plumbing that moves that flow without leaving a wake.
+If tokenized RWAs and institutional capital are the flow, Moby Market is meant
+to be the plumbing that moves that flow without leaving a wake.
 
 ## The Problem
 
@@ -52,15 +60,17 @@ Institutional and RWA-sized trades break every assumption retail DeFi is built o
 - **Custodial OTC** - CEX OTC desks solve impact but reintroduce counterparty and custody trust
 - **Retail-grade tools** - Current DeFi UX feels like a toy compared to TradFi
 
-## The Solution
+## The Solution (design)
 
-Moby Market is open-source, institutional-grade execution infrastructure where
+Moby Market is designed as open-source execution infrastructure where
 institutions and tokenized-RWA issuers can:
 
 **Trade real size without moving markets, without leaking strategy, and without
 giving up custody.**
 
-## How We Solve It
+## How We Plan to Solve It
+
+None of the features in this section are usable end to end today; see [Status](#status).
 
 ### Find Real Counterparties
 *"I need to sell $50M SOL but can't find buyers"*
@@ -81,10 +91,9 @@ giving up custody.**
 ### Keep Your Strategy Private
 *"Everyone front-runs me because they see my trades coming"*
 
-- **Zero-Knowledge Proofs**: Trade without revealing amounts or timing
+- **Zero-Knowledge Proofs**: Trade without revealing amounts or timing (planned; current proof code is a mock)
 - **Stealth Mode**: Your trades look like noise to observers
-- **Privacy Pools**: Mix with other whales for maximum anonymity
-- **Professional Grade**: Privacy that actually works at institutional scale
+- **Privacy Pools**: Mix with other whales for larger anonymity sets
 
 ### Stay Compliant
 *"I need regulatory compliance but can't sacrifice privacy"*
@@ -92,7 +101,7 @@ giving up custody.**
 - **Selective Disclosure**: Prove compliance without revealing details
 - **Jurisdiction Proofs**: Show you're accredited without revealing location
 - **Audit Trail**: Full compliance reporting when needed
-- **Regulatory Ready**: Designed for institutional compliance requirements
+- **Compliance-aware design**: intended for institutional compliance requirements (not reviewed by any regulator)
 
 ## Illustrative Examples
 
@@ -174,7 +183,7 @@ metrics. The system is pre-mainnet.
 ### Deep Liquidity (design target)
 - **Cross-Chain**: access liquidity across major chains
 - **OTC Network**: direct access to whale counterparties
-- **Aggregated** across Serum, Raydium, Orca, Phoenix, Lifinity, and custom AMMs
+- **Aggregated** across Solana venues such as Raydium, Orca and Phoenix (planned; no venue integrations exist yet)
 
 ## Repository Layout
 
@@ -182,11 +191,12 @@ metrics. The system is pre-mainnet.
 .
 ├── Cargo.toml          # Rust workspace root
 ├── libs/               # Rust crates
-│   ├── moby-math       # Fixed-point math, Pedersen commitments
-│   ├── moby-types      # Shared types (TradingIntent, OTCEscrow, ...)
-│   ├── moby-oracle     # Pyth / Switchboard / Chainlink aggregation
-│   ├── moby-trading    # TWAP, VWAP, smart routing, cross-chain primitives
-│   └── moby-privacy    # Groth16/PLONK/STARK/Bulletproofs, stealth addresses
+│   ├── moby-math       # Fixed-point price and slippage math (builds, tested)
+│   ├── moby-types      # Shared Anchor types (does not compile yet)
+│   ├── moby-oracle     # Oracle aggregation design (does not compile yet)
+│   ├── moby-trading    # TWAP, VWAP, smart routing (blocked on moby-types)
+│   ├── moby-privacy    # Privacy pools, stealth addresses; mock proofs (does not compile yet)
+│   └── moby-bridge, moby-dex, moby-governance   # drafts, not in the Cargo workspace
 ├── platform/           # Higher-level platform crate + examples
 ├── frontend/           # Web frontend (separate package)
 ├── documentation/      # MkDocs Material site (docs.cryptuon.com/mobymarket)
@@ -198,9 +208,9 @@ metrics. The system is pre-mainnet.
 
 Prerequisites:
 
-- Rust (toolchain pinned via `rust-toolchain.toml`)
-- Solana CLI (optional, required for on-chain deploys)
-- Anchor CLI 0.29 (optional, required for `anchor build`/`anchor test`)
+- Rust stable (see `rust-toolchain.toml`)
+
+There are no on-chain programs in the repo yet, so the Solana and Anchor CLIs are not needed.
 
 Clone and build the Rust workspace:
 
@@ -208,14 +218,9 @@ Clone and build the Rust workspace:
 git clone https://github.com/cryptuon/mobymarket.git
 cd mobymarket
 
-# Full build + lint + test
-./scripts/build.sh
-
-# Or just the workspace
-cargo build --workspace --release
-
-# Run the test suite
-./scripts/test.sh
+# What CI runs (only moby-math compiles today)
+cargo check -p moby-math --all-targets
+cargo test -p moby-math
 ```
 
 Frontend (separate Node package):
@@ -275,10 +280,25 @@ track current sequencing.
 
 ## Status
 
-MobyMarket is **pre-mainnet** and under active development. The Rust
-workspace is buildable, the on-chain programs and supporting crates are
-evolving, and APIs may change. See the active-development notice at the
-top of this README.
+MobyMarket is a **research prototype**. Nothing has been deployed, audited or
+used with real funds.
+
+| Component | Status |
+|-----------|--------|
+| `moby-math` | Builds; 38 tests run in CI |
+| `moby-types` | Does not compile against Anchor 1.x yet |
+| `moby-oracle` | Does not compile (modules declared but missing) |
+| `moby-trading` | Blocked on `moby-types` |
+| `moby-privacy` | Does not compile; ZK proofs and Pedersen commitments are mocks (SHA-256 hashes, verification always returns true) |
+| `moby-bridge`, `moby-dex`, `moby-governance`, `platform` | Drafts outside the Cargo workspace |
+| On-chain programs (Anchor) | Not started in this repo |
+| Dark pool, RFQ, OTC marketplace | Design documents only |
+| Frontend (`frontend/`) | Vue UI prototype with demo data; the API server it expects (`localhost:3000`) is not in the repo |
+
+Do not rely on any privacy property of this code. Work is tracked in
+[issues](https://github.com/cryptuon/mobymarket/issues) and on the
+[Cryptuon roadmap board](https://github.com/orgs/cryptuon/projects/1).
+Contributor guide: [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 
 ## Contact
 
