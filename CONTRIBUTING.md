@@ -2,6 +2,14 @@
 
 Thanks for your interest in contributing. This project is part of an active development portfolio; APIs and behavior may change between releases. Issues and PRs are welcome.
 
+## Development setup
+
+- Rust stable (`rust-toolchain.toml`).
+- Today only `moby-math` compiles. CI runs `cargo check -p moby-math --all-targets` and `cargo test -p moby-math`. When your PR makes another crate compile, add it to `.github/workflows/ci.yml` in the same PR.
+- There are no on-chain programs yet, so you do not need the Solana or Anchor CLIs.
+- The frontend in `frontend/` is a separate Vue/Vite package (`npm install && npm run dev`).
+- See `AGENTS.md` for the layout and the list of things not to touch.
+
 ## Reporting issues
 
 When opening an issue, please include:
@@ -50,18 +58,28 @@ Smaller, well-described PRs are merged faster than large multi-purpose ones.
 
 ## Code of conduct
 
-- Be respectful and constructive.
-- Focus on technical merit.
-- Help others learn and improve.
-- Don't tolerate harassment.
+This project follows the [Cryptuon code of conduct](https://github.com/cryptuon/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## Questions
 
-Open an issue tagged `question` if you're unsure about:
+Ask in [Discussions Q&A](https://github.com/cryptuon/mobymarket/discussions/categories/q-a) if you're unsure about:
 
 - Whether a contribution is in scope
 - How to set up the development environment
 - Architecture or design decisions
 - Whether a feature is planned
 
-Reaching the maintainer privately: **me@dipankar.name**.
+Reaching the maintainer privately: **contact@cryptuon.com**. Security reports go through
+[SECURITY.md](SECURITY.md), never public issues.
+
+## Pick an issue
+
+- All open work is on the Cryptuon roadmap board: https://github.com/orgs/cryptuon/projects/1
+- Labels: [`good first issue`](https://github.com/cryptuon/mobymarket/labels/good%20first%20issue) for small,
+  self-contained items; [`help wanted`](https://github.com/cryptuon/mobymarket/labels/help%20wanted) for work
+  the maintainers would welcome; [`agent-ready`](https://github.com/cryptuon/mobymarket/labels/agent-ready)
+  for issues that name the files involved and have "Done when" criteria, suitable for a coding agent.
+- Comment on the issue to claim it before you start, so two people don't do the same work.
+- Keep a PR to one issue and link it with `Fixes #N`.
+- `AGENTS.md` lists the exact build, test and lint commands and the project layout.
+- The org-wide guide: https://github.com/cryptuon/.github/blob/main/CONTRIBUTING.md

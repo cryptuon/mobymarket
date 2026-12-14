@@ -2,7 +2,14 @@
 
 ## Reporting a vulnerability
 
-If you believe you've found a security vulnerability, please report it privately to **me@dipankar.name** rather than opening a public issue. Expect an initial acknowledgement within 48 hours.
+Please **do not open a public issue** for a security problem.
+
+1. **Preferred:** use GitHub private vulnerability reporting. Go to the
+   [Security tab](https://github.com/cryptuon/mobymarket/security) and click
+   **Report a vulnerability**. The report stays private between you and the maintainers.
+2. **Fallback:** email **contact@cryptuon.com** with the subject line `SECURITY: mobymarket`.
+
+Expect an initial acknowledgement within 48 hours.
 
 When reporting, please include:
 
@@ -10,6 +17,13 @@ When reporting, please include:
 - Steps to reproduce, or a proof-of-concept where possible
 - The affected version (or commit) of the project
 - Any mitigations or workarounds you've identified
+
+## Known, already-public limitations
+
+These are tracked in public issues and do not need a private report: the zero-knowledge
+proof systems in `libs/moby-privacy` are mocks (verification always returns true), the
+"Pedersen" commitment is a SHA-256 hash, and most crates do not compile yet. Nothing in
+this repo is deployed or audited. Do not use it to protect real funds or real privacy.
 
 ## Coordinated disclosure
 
