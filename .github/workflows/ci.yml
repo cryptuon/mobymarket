@@ -29,10 +29,10 @@ jobs:
       - run: cargo metadata --format-version 1 > /dev/null
       # Only crates that currently compile are built and tested here. The other
       # workspace members (moby-types, moby-oracle, moby-trading, moby-privacy) do not
-      # compile yet; each has an open issue. Add a crate to this list in the PR that
+      # compile yet (#2, #3, #4, #5). Add a crate to this list in the PR that
       # makes it compile.
       - run: cargo check -p moby-math --all-targets
       - run: cargo test -p moby-math
-      # Informational until existing warnings are fixed (tracked in an issue).
+      # Informational until existing warnings are fixed (#10).
       - run: cargo clippy -p moby-math --all-targets
         continue-on-error: true

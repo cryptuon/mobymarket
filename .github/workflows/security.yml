@@ -29,5 +29,5 @@ jobs:
       - run: cargo generate-lockfile
       # Ignored advisories, each with a reason. Remove an entry once the dependency is upgraded.
       # RUSTSEC-2026-0620: curve25519-dalek AVX-512 backend bug; that backend is not enabled here.
-      # RUSTSEC-2026-0258: h2 via reqwest 0.11 in moby-oracle; upgrade to reqwest 0.12+ is tracked in an issue.
+      # RUSTSEC-2026-0258: h2 via reqwest 0.11 in moby-oracle; upgrade to reqwest 0.12+ is tracked in #6.
       - run: cargo audit --ignore RUSTSEC-2026-0620 --ignore RUSTSEC-2026-0258
