@@ -283,6 +283,8 @@ track current sequencing.
 MobyMarket is a **research prototype**. Nothing has been deployed, audited or
 used with real funds.
 
+**Token:** none exists. The draft token code in this repo is not deployed and has no value. Whether Moby Market ever has a token is for the community to decide by consensus; any token would be earned, never sold.
+
 | Component | Status |
 |-----------|--------|
 | `moby-math` | Builds; 38 tests run in CI |
