@@ -276,3 +276,41 @@ proptest! {
         }
     }
 }
+
+fn chunk_impact() -> impl Strategy<Value = f64> {
+    prop_oneof![
+        0.000_001f64..=1.0,
+        proptest::num::f64::ANY,
+    ]
+}
+
+proptest! {
+    #[test]
+    fn test_optimal_chunks_cover_whole_order(
+        total_amount in prop_oneof![0u64..2_000_000, 0u64..=Price::MAX_WHALE_AMOUNT],
+        liquidity in prop_oneof![0u64..1_000_000, any::<u64>()],
+        max_impact in chunk_impact()
+    ) {
+        let calc = SlippageCalculator::new(SlippageParams::default());
+
+        if let Ok(chunks) = calc.calculate_whale_optimal_chunks(total_amount, liquidity, max_impact) {
+            // Whenever a plan comes back, it executes the whole order in non-empty chunks.
+            prop_assert_eq!(chunks.iter().sum::<u64>(), total_amount);
+            prop_assert!(chunks.iter().all(|&chunk| chunk > 0));
+            prop_assert!(chunks.len() <= SlippageCalculator::MAX_OPTIMAL_CHUNKS);
+        }
+    }
+
+    #[test]
+    fn test_twap_cost_defined_for_any_order(
+        total_amount in 1u64..=Price::MAX_WHALE_AMOUNT,
+        liquidity in 1u64..=Price::MAX_WHALE_AMOUNT,
+        time_buckets in 1u32..=96
+    ) {
+        let calc = SlippageCalculator::new(SlippageParams::default());
+
+        let cost = calc.estimate_twap_execution_cost(total_amount, liquidity, time_buckets).unwrap();
+        prop_assert!(cost.is_finite());
+        prop_assert!(cost >= 0.0);
+    }
+}
