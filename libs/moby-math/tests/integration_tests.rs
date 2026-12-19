@@ -1,4 +1,5 @@
 use moby_math::{Price, SlippageCalculator, SlippageParams, calculate_price_impact_savings};
+use rust_decimal::prelude::*;
 
 #[test]
 fn test_whale_trading_scenario_btc() {
@@ -107,8 +108,8 @@ fn test_twap_vs_market_order_comparison() {
 
     // Calculate savings from using TWAP
     let savings = calculate_price_impact_savings(
-        market_order_slippage.total_slippage,
-        twap_cost,
+        Decimal::from_f64(market_order_slippage.total_slippage).unwrap(),
+        Decimal::from_f64(twap_cost).unwrap(),
         trade_size
     ).unwrap();
 

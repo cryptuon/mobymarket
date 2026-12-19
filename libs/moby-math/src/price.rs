@@ -52,6 +52,19 @@ impl Price {
         })
     }
 
+    /// Builds a price from an exact `Decimal`, without going through `f64`.
+    pub fn from_decimal(value: Decimal, decimals: u8) -> Result<Self, PriceError> {
+        if decimals > 18 {
+            return Err(PriceError::InvalidPrice("Decimals cannot exceed 18".to_string()));
+        }
+
+        if value < Decimal::ZERO {
+            return Err(PriceError::InvalidPrice("Price cannot be negative".to_string()));
+        }
+
+        Ok(Price { value, decimals })
+    }
+
     pub fn multiply_amount(&self, token_amount: u64) -> Result<u64, PriceError> {
         if token_amount > Self::MAX_WHALE_AMOUNT {
             return Err(PriceError::Overflow);

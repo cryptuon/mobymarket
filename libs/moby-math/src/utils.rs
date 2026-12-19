@@ -1,3 +1,7 @@
+use num_bigint::BigUint;
+use num_traits::Zero;
+use rust_decimal::prelude::*;
+
 use crate::{Price, PriceError, MathError};
 
 pub fn validate_whale_amount(amount: u64) -> Result<(), MathError> {
@@ -15,13 +19,16 @@ pub fn validate_whale_amount(amount: u64) -> Result<(), MathError> {
     Ok(())
 }
 
+/// `amount / total` in basis points, rounded down.
+///
+/// Computed in `u128`, so the result is exact for every `u64` input.
 pub fn calculate_basis_points(amount: u64, total: u64) -> Result<u64, MathError> {
     if total == 0 {
         return Err(MathError::invalid_param("total", "0"));
     }
 
-    let bp = (amount as f64 / total as f64 * 10_000.0) as u64;
-    Ok(bp)
+    let bp = amount as u128 * 10_000 / total as u128;
+    u64::try_from(bp).map_err(|_| MathError::Overflow)
 }
 
 pub fn normalize_decimals(amount: u64, from_decimals: u8, to_decimals: u8) -> Result<u64, MathError> {
@@ -58,14 +65,23 @@ pub fn calculate_volume_weighted_price(
         return Err(MathError::invalid_param("arrays", "cannot be empty"));
     }
 
+    // Work on integer mantissas at a common scale. A price (up to 29 digits)
+    // times a whale volume (up to 19 digits) does not fit in a `Decimal`, which
+    // would silently drop digits, so the sum is kept as an exact `BigUint`.
+    let scale = prices.iter().map(|p| p.raw_value().scale()).max().unwrap_or(0);
+
     let mut total_volume = 0u64;
-    let mut weighted_sum = 0.0;
+    let mut weighted_sum = BigUint::zero();
 
     for (price, &volume) in prices.iter().zip(volumes.iter()) {
         validate_whale_amount(volume)?;
 
-        let price_f64 = price.to_f64()?;
-        weighted_sum += price_f64 * volume as f64;
+        let value = price.raw_value();
+        let mantissa = u128::try_from(value.mantissa())
+            .map_err(|_| MathError::invalid_param("price", "cannot be negative"))?;
+        let at_common_scale =
+            BigUint::from(mantissa) * BigUint::from(10u32).pow(scale - value.scale());
+        weighted_sum += at_common_scale * volume;
         total_volume = total_volume.checked_add(volume)
             .ok_or(MathError::Overflow)?;
     }
@@ -74,15 +90,39 @@ pub fn calculate_volume_weighted_price(
         return Err(MathError::invalid_param("total_volume", "0"));
     }
 
-    let vwap = weighted_sum / total_volume as f64;
-    Price::from_float(vwap, 6).map_err(MathError::from)
+    let denominator = BigUint::from(total_volume) * BigUint::from(10u32).pow(scale);
+    let vwap = decimal_from_ratio(&weighted_sum, &denominator)?;
+    Price::from_decimal(vwap, 6).map_err(MathError::from)
 }
 
+/// `numerator / denominator` as a `Decimal` with as many decimal places as fit
+/// (up to 28), rounded down at the last place.
+fn decimal_from_ratio(numerator: &BigUint, denominator: &BigUint) -> Result<Decimal, MathError> {
+    for result_scale in (0..=28u32).rev() {
+        let mantissa = numerator * BigUint::from(10u32).pow(result_scale) / denominator;
+        if mantissa.bits() <= 96 {
+            let mantissa = i128::try_from(mantissa).map_err(|_| MathError::Overflow)?;
+            return Ok(Decimal::from_i128_with_scale(mantissa, result_scale).normalize());
+        }
+    }
+    Err(MathError::Overflow)
+}
+
+/// Amount saved on `trade_amount` when smart execution slips less than direct
+/// execution, rounded down.
+///
+/// Slippages are fractions of the trade (`0.05` is 5%) as `Decimal`, so the
+/// amount is never converted to floating point. Convert an `f64` slippage with
+/// `Decimal::from_f64` at the call site.
 pub fn calculate_price_impact_savings(
-    direct_execution_slippage: f64,
-    smart_execution_slippage: f64,
+    direct_execution_slippage: Decimal,
+    smart_execution_slippage: Decimal,
     trade_amount: u64,
 ) -> Result<u64, MathError> {
+    if smart_execution_slippage < Decimal::ZERO {
+        return Err(MathError::invalid_param("slippage", "cannot be negative"));
+    }
+
     if direct_execution_slippage < smart_execution_slippage {
         return Err(MathError::invalid_param(
             "slippage",
@@ -93,9 +133,10 @@ pub fn calculate_price_impact_savings(
     validate_whale_amount(trade_amount)?;
 
     let savings_rate = direct_execution_slippage - smart_execution_slippage;
-    let savings_amount = (trade_amount as f64 * savings_rate) as u64;
-
-    Ok(savings_amount)
+    Decimal::from(trade_amount)
+        .checked_mul(savings_rate)
+        .and_then(|savings| savings.floor().to_u64())
+        .ok_or(MathError::Overflow)
 }
 
 pub fn estimate_gas_cost_whale_trade(
@@ -176,6 +217,23 @@ mod tests {
     }
 
     #[test]
+    fn test_basis_points_exact_for_large_amounts() {
+        // As f64 both operands round to the same value, which gave 10_000.
+        assert_eq!(calculate_basis_points(u64::MAX - 1, u64::MAX).unwrap(), 9_999);
+        assert_eq!(calculate_basis_points(u64::MAX, u64::MAX).unwrap(), 10_000);
+        assert_eq!(
+            calculate_basis_points(Price::MAX_WHALE_AMOUNT - 1, Price::MAX_WHALE_AMOUNT).unwrap(),
+            9_999
+        );
+        // Rounds down.
+        assert_eq!(calculate_basis_points(1, 3).unwrap(), 3_333);
+        assert_eq!(calculate_basis_points(2, 3).unwrap(), 6_666);
+        // More than 100% is allowed; a result that does not fit in u64 is an error.
+        assert_eq!(calculate_basis_points(3, 2).unwrap(), 15_000);
+        assert_eq!(calculate_basis_points(u64::MAX, 1), Err(MathError::Overflow));
+    }
+
+    #[test]
     fn test_decimal_normalization() {
         // Convert from 18 decimals to 6 decimals
         let amount = 1_000_000_000_000_000_000u64; // 1 token with 18 decimals
@@ -202,17 +260,37 @@ mod tests {
         let volumes = vec![1000, 2000, 1000];
 
         let vwap = calculate_volume_weighted_price(&prices, &volumes).unwrap();
-        let vwap_value = vwap.to_f64().unwrap();
 
-        // Expected: (100*1000 + 101*2000 + 99*1000) / 4000 = 100.25
-        assert!((vwap_value - 100.25).abs() < 0.01);
+        // Expected: (100*1000 + 101*2000 + 99*1000) / 4000 = 100.25 exactly
+        assert_eq!(vwap.raw_value(), Decimal::new(10_025, 2));
+    }
+
+    #[test]
+    fn test_volume_weighted_price_equal_volumes_is_exact_midpoint() {
+        let prices = vec![
+            Price::new(43_250_123_457, 6).unwrap(), // 43250.123457
+            Price::new(43_250_123_458, 6).unwrap(), // 43250.123458
+        ];
+        let volumes = vec![Price::MAX_WHALE_AMOUNT, Price::MAX_WHALE_AMOUNT];
+
+        let vwap = calculate_volume_weighted_price(&prices, &volumes).unwrap();
+
+        assert_eq!(vwap.raw_value(), Decimal::new(432_501_234_575, 7)); // 43250.1234575
+    }
+
+    #[test]
+    fn test_volume_weighted_price_errors() {
+        let price = Price::new(1, 0).unwrap();
+        assert!(calculate_volume_weighted_price(&[], &[]).is_err());
+        assert!(calculate_volume_weighted_price(&[price], &[]).is_err());
+        assert!(calculate_volume_weighted_price(&[price], &[0]).is_err());
     }
 
     #[test]
     fn test_price_impact_savings() {
         let trade_amount = 10_000_000 * Price::PRECISION; // $10M
-        let direct_slippage = 0.05; // 5%
-        let smart_slippage = 0.02;  // 2%
+        let direct_slippage = Decimal::new(5, 2); // 5%
+        let smart_slippage = Decimal::new(2, 2);  // 2%
 
         let savings = calculate_price_impact_savings(
             direct_slippage,
@@ -220,8 +298,23 @@ mod tests {
             trade_amount
         ).unwrap();
 
-        let expected_savings = (trade_amount as f64 * 0.03) as u64; // 3% savings
-        assert_eq!(savings, expected_savings);
+        assert_eq!(savings, 300_000 * Price::PRECISION); // exactly 3% of $10M
+    }
+
+    #[test]
+    fn test_price_impact_savings_exact_for_whale_amounts() {
+        // 1e18 - 1 is not representable as f64; 1 bp of it rounds down exactly.
+        let savings = calculate_price_impact_savings(
+            Decimal::new(3, 4),
+            Decimal::new(2, 4),
+            Price::MAX_WHALE_AMOUNT - 1,
+        ).unwrap();
+        assert_eq!(savings, 99_999_999_999_999);
+
+        // Smart execution worse than direct, and a negative slippage.
+        let (two, five) = (Decimal::new(2, 2), Decimal::new(5, 2));
+        assert!(calculate_price_impact_savings(two, five, 1_000).is_err());
+        assert!(calculate_price_impact_savings(five, Decimal::new(-1, 2), 1_000).is_err());
     }
 
     #[test]
