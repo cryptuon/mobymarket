@@ -64,7 +64,8 @@ impl Price {
             .ok_or(PriceError::Overflow)?;
 
         // Scale back up and convert to u64
-        let scaled_result = result * Decimal::from(Self::PRECISION);
+        let scaled_result = result.checked_mul(Decimal::from(Self::PRECISION))
+            .ok_or(PriceError::Overflow)?;
         scaled_result.to_u64()
             .ok_or(PriceError::Overflow)
     }
@@ -81,11 +82,13 @@ impl Price {
         // usd_amount is scaled by PRECISION
         // Convert to Decimal and divide by price
         let usd_decimal = Decimal::from(usd_amount) / Decimal::from(Self::PRECISION);
+        // The zero price is handled above, so a failure here is an overflow.
         let result = usd_decimal.checked_div(self.value)
-            .ok_or(PriceError::DivisionByZero)?;
+            .ok_or(PriceError::Overflow)?;
 
         // Scale back up and convert to u64
-        let scaled_result = result * Decimal::from(Self::PRECISION);
+        let scaled_result = result.checked_mul(Decimal::from(Self::PRECISION))
+            .ok_or(PriceError::Overflow)?;
         scaled_result.to_u64()
             .ok_or(PriceError::Overflow)
     }
@@ -120,7 +123,9 @@ impl Price {
         }
 
         let diff = new_price.value - self.value;
-        let percentage = (diff / self.value) * Decimal::from(100);
+        let percentage = diff.checked_div(self.value)
+            .and_then(|ratio| ratio.checked_mul(Decimal::from(100)))
+            .ok_or(PriceError::Overflow)?;
 
         percentage.to_f64()
             .ok_or(PriceError::PrecisionLoss("Cannot convert to f64".to_string()))
@@ -199,6 +204,29 @@ mod tests {
     fn test_overflow_protection() {
         let price = Price::from_float(1.0, 6).unwrap();
         let result = price.multiply_amount(Price::MAX_WHALE_AMOUNT + 1);
+        assert!(matches!(result, Err(PriceError::Overflow)));
+    }
+
+    #[test]
+    fn test_divide_amount_overflow_is_an_error() {
+        // 1e9 / 1e-18 = 1e27, and scaling by PRECISION would overflow Decimal.
+        let tiny_price = Price::new(1, 18).unwrap();
+        let result = tiny_price.divide_amount(Price::MAX_WHALE_AMOUNT);
+        assert!(matches!(result, Err(PriceError::Overflow)));
+    }
+
+    #[test]
+    fn test_multiply_amount_overflow_is_an_error() {
+        let huge_price = Price::new(i64::MAX as u64, 0).unwrap();
+        let result = huge_price.multiply_amount(Price::MAX_WHALE_AMOUNT);
+        assert!(matches!(result, Err(PriceError::Overflow)));
+    }
+
+    #[test]
+    fn test_percentage_change_overflow_is_an_error() {
+        let tiny_price = Price::new(1, 18).unwrap();
+        let huge_price = Price::new(i64::MAX as u64, 0).unwrap();
+        let result = tiny_price.percentage_change(&huge_price);
         assert!(matches!(result, Err(PriceError::Overflow)));
     }
 
