@@ -114,44 +114,83 @@ impl SlippageCalculator {
         })
     }
 
+    /// Most chunks `calculate_whale_optimal_chunks` will return. A plan that
+    /// needs more is an error, not a truncated list.
+    pub const MAX_OPTIMAL_CHUNKS: usize = 1000;
+
+    /// Splits `total_amount` into chunks of at most
+    /// `market_liquidity * max_chunk_impact`. When this returns `Ok`, the chunks
+    /// add up to `total_amount` and none of them is zero.
     pub fn calculate_whale_optimal_chunks(
         &self,
         total_amount: u64,
         market_liquidity: u64,
         max_chunk_impact: f64,
     ) -> Result<Vec<u64>, PriceError> {
-        let mut chunks = Vec::new();
+        if total_amount == 0 {
+            return Err(PriceError::InvalidPrice("Total amount cannot be zero".to_string()));
+        }
+
+        if !max_chunk_impact.is_finite() || max_chunk_impact <= 0.0 || max_chunk_impact > 1.0 {
+            return Err(PriceError::InvalidPrice(format!(
+                "Max chunk impact must be in (0, 1], got {}",
+                max_chunk_impact
+            )));
+        }
+
+        let max_chunk = (market_liquidity as f64 * max_chunk_impact) as u64;
+        if max_chunk == 0 {
+            return Err(PriceError::InvalidPrice(
+                "Max chunk size rounds to zero for this liquidity and impact".to_string(),
+            ));
+        }
+
+        let chunks_needed = total_amount.div_ceil(max_chunk);
+        if chunks_needed > Self::MAX_OPTIMAL_CHUNKS as u64 {
+            return Err(PriceError::InvalidPrice(format!(
+                "Order needs {} chunks, more than the limit of {}",
+                chunks_needed,
+                Self::MAX_OPTIMAL_CHUNKS
+            )));
+        }
+
+        let mut chunks = Vec::with_capacity(chunks_needed as usize);
         let mut remaining = total_amount;
 
         while remaining > 0 {
-            let max_chunk = (market_liquidity as f64 * max_chunk_impact) as u64;
             let chunk_size = remaining.min(max_chunk);
-
             chunks.push(chunk_size);
-            remaining = remaining.saturating_sub(chunk_size);
-
-            // Avoid infinite loops with very small remaining amounts
-            if chunk_size == 0 || chunks.len() > 1000 {
-                break;
-            }
+            remaining -= chunk_size;
         }
 
         Ok(chunks)
     }
 
+    /// Average price impact of selling `total_amount` in `time_buckets` equal
+    /// slices (the last one takes the remainder). Orders smaller than
+    /// `time_buckets` use one bucket per unit, so no slice is empty.
     pub fn estimate_twap_execution_cost(
         &self,
         total_amount: u64,
         market_liquidity: u64,
         time_buckets: u32,
     ) -> Result<f64, PriceError> {
-        let chunk_size = total_amount / time_buckets as u64;
+        if time_buckets == 0 {
+            return Err(PriceError::InvalidPrice("Time buckets cannot be zero".to_string()));
+        }
+
+        if total_amount == 0 {
+            return Err(PriceError::InvalidPrice("Total amount cannot be zero".to_string()));
+        }
+
+        let buckets = u64::from(time_buckets).min(total_amount);
+        let chunk_size = total_amount / buckets;
         let mut total_cost = 0.0;
 
-        for i in 0..time_buckets {
-            let current_amount = if i == time_buckets - 1 {
+        for i in 0..buckets {
+            let current_amount = if i == buckets - 1 {
                 // Last bucket gets remainder
-                total_amount - (chunk_size * i as u64)
+                total_amount - (chunk_size * i)
             } else {
                 chunk_size
             };
@@ -333,5 +372,86 @@ mod tests {
 
         let result = calc.calculate_slippage(1000, 0);
         assert!(matches!(result, Err(PriceError::InvalidPrice(_))));
+    }
+
+    #[test]
+    fn test_twap_rejects_zero_buckets() {
+        let calc = SlippageCalculator::new(SlippageParams::default());
+
+        let result = calc.estimate_twap_execution_cost(1_000, 1_000_000, 0);
+        assert!(matches!(result, Err(PriceError::InvalidPrice(_))));
+    }
+
+    #[test]
+    fn test_twap_rejects_zero_amount() {
+        let calc = SlippageCalculator::new(SlippageParams::default());
+
+        let result = calc.estimate_twap_execution_cost(0, 1_000_000, 24);
+        assert!(matches!(result, Err(PriceError::InvalidPrice(_))));
+    }
+
+    #[test]
+    fn test_twap_order_smaller_than_bucket_count() {
+        let calc = SlippageCalculator::new(SlippageParams::default());
+
+        let cost = calc.estimate_twap_execution_cost(5, 1_000_000, 10).unwrap();
+        assert!(cost.is_finite());
+        assert!(cost > 0.0);
+
+        // Five one-unit slices, whatever the requested bucket count.
+        let five_buckets = calc.estimate_twap_execution_cost(5, 1_000_000, 5).unwrap();
+        assert_eq!(cost, five_buckets);
+    }
+
+    #[test]
+    fn test_chunks_reject_invalid_impact() {
+        let calc = SlippageCalculator::new(SlippageParams::default());
+
+        for impact in [0.0, -0.01, 1.5, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let result = calc.calculate_whale_optimal_chunks(1_000, 1_000_000, impact);
+            assert!(
+                matches!(result, Err(PriceError::InvalidPrice(_))),
+                "impact {} should be rejected",
+                impact
+            );
+        }
+
+        let whole_pool = calc.calculate_whale_optimal_chunks(1_000, 1_000_000, 1.0).unwrap();
+        assert_eq!(whole_pool, vec![1_000]);
+    }
+
+    #[test]
+    fn test_chunks_reject_zero_chunk_size() {
+        let calc = SlippageCalculator::new(SlippageParams::default());
+
+        // 10 * 0.01 = 0.1 rounds down to a chunk size of 0.
+        let result = calc.calculate_whale_optimal_chunks(1_000, 10, 0.01);
+        assert!(matches!(result, Err(PriceError::InvalidPrice(_))));
+
+        let no_liquidity = calc.calculate_whale_optimal_chunks(1_000, 0, 0.01);
+        assert!(matches!(no_liquidity, Err(PriceError::InvalidPrice(_))));
+    }
+
+    #[test]
+    fn test_chunks_reject_zero_amount() {
+        let calc = SlippageCalculator::new(SlippageParams::default());
+
+        let result = calc.calculate_whale_optimal_chunks(0, 1_000_000, 0.01);
+        assert!(matches!(result, Err(PriceError::InvalidPrice(_))));
+    }
+
+    #[test]
+    fn test_chunks_error_instead_of_truncating() {
+        let calc = SlippageCalculator::new(SlippageParams::default());
+
+        // Liquidity 100 at 1% gives chunks of 1, so the limit is 1,000 units.
+        let at_limit = calc
+            .calculate_whale_optimal_chunks(1_000, 100, 0.01)
+            .unwrap();
+        assert_eq!(at_limit.len(), SlippageCalculator::MAX_OPTIMAL_CHUNKS);
+        assert_eq!(at_limit.iter().sum::<u64>(), 1_000);
+
+        let over_limit = calc.calculate_whale_optimal_chunks(1_001, 100, 0.01);
+        assert!(matches!(over_limit, Err(PriceError::InvalidPrice(_))));
     }
 }
