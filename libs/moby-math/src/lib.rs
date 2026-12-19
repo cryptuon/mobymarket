@@ -6,7 +6,7 @@ pub mod utils;
 pub use price::{Price, PriceError};
 pub use slippage::{SlippageCalculator, SlippageParams, SlippageResult};
 pub use error::MathError;
-pub use utils::{validate_whale_amount, calculate_basis_points, normalize_decimals, calculate_price_impact_savings};
+pub use utils::{validate_whale_amount, calculate_basis_points, normalize_decimals, calculate_price_impact_savings, estimate_solana_fee_lamports};
 
 #[cfg(test)]
 mod tests {
