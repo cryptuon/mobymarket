@@ -29,10 +29,8 @@ impl Price {
             return Err(PriceError::InvalidPrice("Decimals cannot exceed 18".to_string()));
         }
 
-        let decimal_value = Decimal::new(value as i64, decimals as u32);
-        if decimal_value < Decimal::ZERO {
-            return Err(PriceError::InvalidPrice("Price cannot be negative".to_string()));
-        }
+        // Build from the full u64 so values above i64::MAX keep their sign.
+        let decimal_value = Decimal::from_i128_with_scale(i128::from(value), u32::from(decimals));
 
         Ok(Price {
             value: decimal_value,
@@ -106,8 +104,12 @@ impl Price {
     }
 
     pub fn subtract(&self, other: &Price) -> Result<Price, PriceError> {
+        // Decimal is signed, so checked_sub only fails on overflow; check the sign here.
         let result = self.value.checked_sub(other.value)
-            .ok_or(PriceError::InvalidPrice("Result would be negative".to_string()))?;
+            .ok_or(PriceError::Overflow)?;
+        if result < Decimal::ZERO {
+            return Err(PriceError::InvalidPrice("Result would be negative".to_string()));
+        }
 
         Ok(Price {
             value: result,
@@ -135,7 +137,9 @@ impl Price {
     }
 
     pub fn to_u64_scaled(&self) -> Result<u64, PriceError> {
-        let scaled = self.value * Decimal::new(Self::PRECISION as i64, 9);
+        // Price in units of 1 / PRECISION, rounded down.
+        let scaled = self.value.checked_mul(Decimal::from(Self::PRECISION))
+            .ok_or(PriceError::Overflow)?;
         scaled.to_u64()
             .ok_or(PriceError::Overflow)
     }
@@ -231,6 +235,42 @@ mod tests {
         let zero_price = Price::new(0, 6).unwrap();
         let result = zero_price.divide_amount(1000);
         assert!(matches!(result, Err(PriceError::DivisionByZero)));
+    }
+
+    #[test]
+    fn test_subtract_rejects_negative_result() {
+        let one = Price::from_float(1.0, 6).unwrap();
+        let two = Price::from_float(2.0, 6).unwrap();
+
+        assert!(matches!(one.subtract(&two), Err(PriceError::InvalidPrice(_))));
+
+        let difference = two.subtract(&one).unwrap();
+        assert_eq!(difference.raw_value(), Decimal::ONE);
+        assert_eq!(one.subtract(&one).unwrap().raw_value(), Decimal::ZERO);
+    }
+
+    #[test]
+    fn test_to_u64_scaled_scales_by_precision() {
+        assert_eq!(Price::from_float(0.5, 6).unwrap().to_u64_scaled().unwrap(), 500_000_000);
+        assert_eq!(Price::new(1_234_567, 6).unwrap().to_u64_scaled().unwrap(), 1_234_567_000);
+        // Digits beyond 9 decimal places are rounded down.
+        assert_eq!(Price::new(1, 18).unwrap().to_u64_scaled().unwrap(), 0);
+        assert!(matches!(
+            Price::new(u64::MAX, 0).unwrap().to_u64_scaled(),
+            Err(PriceError::Overflow)
+        ));
+    }
+
+    #[test]
+    fn test_new_accepts_full_u64_range() {
+        let price = Price::new(u64::MAX, 0).unwrap();
+        assert_eq!(price.raw_value(), Decimal::from(u64::MAX));
+
+        let scaled = Price::new(u64::MAX, 18).unwrap();
+        assert_eq!(scaled.raw_value(), Decimal::from_i128_with_scale(i128::from(u64::MAX), 18));
+        assert!(scaled.raw_value() > Decimal::ZERO);
+
+        assert!(matches!(Price::new(1, 19), Err(PriceError::InvalidPrice(_))));
     }
 
     proptest! {
