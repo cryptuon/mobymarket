@@ -1,5 +1,5 @@
 use proptest::prelude::*;
-use moby_math::{Price, SlippageCalculator, SlippageParams, validate_whale_amount, calculate_basis_points};
+use moby_math::{Price, PriceError, SlippageCalculator, SlippageParams, validate_whale_amount, calculate_basis_points};
 
 proptest! {
     #[test]
@@ -25,6 +25,30 @@ proptest! {
 
         let usd_amount = p1.multiply_amount(token_amount).unwrap();
         prop_assert!(usd_amount > 0);
+    }
+
+    #[test]
+    fn test_price_conversions_never_panic(
+        value in 0u64..=i64::MAX as u64,
+        decimals in 0u8..=18,
+        other_value in 0u64..=i64::MAX as u64,
+        other_decimals in 0u8..=18,
+        amount in 0u64..=Price::MAX_WHALE_AMOUNT
+    ) {
+        // For any price Price::new accepts today and any amount up to the whale
+        // limit, these return Ok or Err and never panic.
+        let price = Price::new(value, decimals).unwrap();
+        let other = Price::new(other_value, other_decimals).unwrap();
+
+        let _ = price.multiply_amount(amount);
+
+        if let Err(PriceError::DivisionByZero) = price.divide_amount(amount) {
+            prop_assert_eq!(value, 0);
+        }
+
+        if let Ok(change) = price.percentage_change(&other) {
+            prop_assert!(change.is_finite());
+        }
     }
 
     #[test]
