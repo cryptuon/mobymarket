@@ -1,10 +1,12 @@
 pub mod price;
 pub mod slippage;
 pub mod error;
+pub mod schedule;
 pub mod utils;
 
 pub use price::{Price, PriceError};
 pub use slippage::{SlippageCalculator, SlippageParams, SlippageResult};
+pub use schedule::{randomized_twap_schedule, ScheduleParams, ScheduledSlice};
 pub use error::MathError;
 pub use utils::{validate_whale_amount, calculate_basis_points, normalize_decimals, calculate_price_impact_savings};
 
