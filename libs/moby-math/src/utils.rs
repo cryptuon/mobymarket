@@ -139,36 +139,33 @@ pub fn calculate_price_impact_savings(
         .ok_or(MathError::Overflow)
 }
 
-pub fn estimate_gas_cost_whale_trade(
-    trade_amount: u64,
-    gas_price_gwei: u64,
-    complexity_factor: f64,
+/// Base fee Solana charges for each signature on a transaction, in lamports.
+pub const SOLANA_BASE_FEE_LAMPORTS_PER_SIGNATURE: u64 = 5_000;
+
+/// Estimates the fee for one Solana transaction, in lamports.
+///
+/// `fee = num_signatures * 5_000 + ceil(compute_unit_limit * compute_unit_price_micro_lamports / 1_000_000)`
+///
+/// The first term is the base fee of 5,000 lamports per signature. The second
+/// is the optional priority fee: the compute-unit limit requested for the
+/// transaction times the compute-unit price in micro-lamports (millionths of a
+/// lamport) per compute unit, rounded up to a whole lamport. Pass a price of 0
+/// for no priority fee. Returns `MathError::Overflow` if the fee does not fit in
+/// a `u64`.
+pub fn estimate_solana_fee_lamports(
+    num_signatures: u64,
+    compute_unit_limit: u32,
+    compute_unit_price_micro_lamports: u64,
 ) -> Result<u64, MathError> {
-    validate_whale_amount(trade_amount)?;
+    let base_fee = u128::from(num_signatures)
+        * u128::from(SOLANA_BASE_FEE_LAMPORTS_PER_SIGNATURE);
 
-    if gas_price_gwei == 0 {
-        return Err(MathError::invalid_param("gas_price", "0"));
-    }
+    let priority_micro_lamports =
+        u128::from(compute_unit_limit) * u128::from(compute_unit_price_micro_lamports);
+    let priority_fee = priority_micro_lamports.div_ceil(1_000_000);
 
-    if complexity_factor <= 0.0 || complexity_factor > 10.0 {
-        return Err(MathError::invalid_param(
-            "complexity_factor",
-            "must be between 0 and 10"
-        ));
-    }
-
-    // Base gas cost for whale trade: 500k gas
-    let base_gas = 500_000u64;
-
-    // Scale by complexity (privacy features, multi-hop, etc.)
-    let total_gas = (base_gas as f64 * complexity_factor) as u64;
-
-    // Convert to wei (gwei * 1e9)
-    let gas_cost_wei = total_gas.checked_mul(gas_price_gwei)
-        .and_then(|v| v.checked_mul(1_000_000_000))
-        .ok_or(MathError::Overflow)?;
-
-    Ok(gas_cost_wei)
+    let total = base_fee.checked_add(priority_fee).ok_or(MathError::Overflow)?;
+    u64::try_from(total).map_err(|_| MathError::Overflow)
 }
 
 pub fn calculate_time_decay_factor(
@@ -318,20 +315,38 @@ mod tests {
     }
 
     #[test]
-    fn test_gas_cost_estimation() {
-        let trade_amount = 50_000_000 * Price::PRECISION; // $50M
-        let gas_price = 20; // 20 gwei
-        let complexity = 2.5; // Privacy + multi-hop
+    fn test_solana_fee_base_only() {
+        // One signature, no priority fee: just the base fee.
+        assert_eq!(estimate_solana_fee_lamports(1, 0, 0).unwrap(), 5_000);
+        assert_eq!(estimate_solana_fee_lamports(1, 200_000, 0).unwrap(), 5_000);
+        assert_eq!(estimate_solana_fee_lamports(3, 0, 0).unwrap(), 15_000);
+    }
 
-        let gas_cost = estimate_gas_cost_whale_trade(
-            trade_amount,
-            gas_price,
-            complexity
-        ).unwrap();
+    #[test]
+    fn test_solana_fee_with_priority_fee() {
+        // 200,000 CU at 1,000 micro-lamports/CU = 200 lamports of priority fee.
+        assert_eq!(estimate_solana_fee_lamports(1, 200_000, 1_000).unwrap(), 5_200);
 
-        // Expected: 500k * 2.5 * 20 * 1e9 = 25e15 wei
-        let expected = 25_000_000_000_000_000u64;
-        assert_eq!(gas_cost, expected);
+        // 1 CU at 1 micro-lamport is rounded up to a whole lamport.
+        assert_eq!(estimate_solana_fee_lamports(1, 1, 1).unwrap(), 5_001);
+        // 1,400,000 CU at 1 micro-lamport is 1.4 lamports, rounded up to 2.
+        assert_eq!(estimate_solana_fee_lamports(1, 1_400_000, 1).unwrap(), 5_002);
+    }
+
+    #[test]
+    fn test_solana_fee_overflow() {
+        assert_eq!(estimate_solana_fee_lamports(u64::MAX, 0, 0), Err(MathError::Overflow));
+        assert_eq!(
+            estimate_solana_fee_lamports(1, u32::MAX, u64::MAX),
+            Err(MathError::Overflow)
+        );
+
+        // The largest values that still fit are returned exactly.
+        let max_signatures = u64::MAX / SOLANA_BASE_FEE_LAMPORTS_PER_SIGNATURE;
+        assert_eq!(
+            estimate_solana_fee_lamports(max_signatures, 0, 0).unwrap(),
+            max_signatures * SOLANA_BASE_FEE_LAMPORTS_PER_SIGNATURE
+        );
     }
 
     #[test]
@@ -353,9 +368,5 @@ mod tests {
 
         // Zero half-life
         assert!(calculate_time_decay_factor(200, 100, 0).is_err());
-
-        // Invalid complexity factor
-        assert!(estimate_gas_cost_whale_trade(1000, 20, 0.0).is_err());
-        assert!(estimate_gas_cost_whale_trade(1000, 20, 11.0).is_err());
     }
 }

@@ -19,7 +19,7 @@ High-precision mathematical utilities for whale-scale cryptocurrency trading.
 - **Basis points calculation**: Standard financial calculations
 - **Decimal normalization**: Convert between different token decimal standards
 - **Volume-weighted pricing**: VWAP calculations for multiple price points
-- **Gas cost estimation**: Ethereum transaction cost modeling for complex trades
+- **Solana fee estimation**: `estimate_solana_fee_lamports` adds the 5,000-lamport base fee per signature and the optional priority fee (compute-unit limit × compute-unit price)
 
 ## Usage
 
