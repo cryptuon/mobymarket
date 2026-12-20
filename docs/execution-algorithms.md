@@ -104,6 +104,37 @@ const twapConfig = {
 const orderId = await submitTWAPOrder(twapConfig);
 ```
 
+### Randomised Schedule (`moby-math`)
+
+`moby_math::randomized_twap_schedule` turns an order into a list of slices, each with an amount and a start offset in milliseconds. It uses integer arithmetic only and a seeded random generator (`ChaCha20Rng`), so the same parameters and seed always give the same schedule. Use the seed to reproduce a schedule in tests or an audit, and pass a fresh random seed for each real order.
+
+```rust
+use moby_math::{randomized_twap_schedule, ScheduleParams};
+
+let params = ScheduleParams {
+    total_amount: 10_000 * 1_000_000_000, // 10,000 SOL in lamports
+    num_slices: 24,
+    duration_ms: 4 * 3_600_000,           // 4 hours
+    size_jitter_bps: 2_000,               // each slice within ±20% of the mean slice
+    time_jitter_bps: 2_500,               // each interval within ±25% of the mean interval
+    min_slice: 1_000_000_000,             // no slice below 1 SOL
+};
+let schedule = randomized_twap_schedule(&params, seed)?;
+```
+
+| Parameter | Meaning |
+|-----------|---------|
+| `total_amount` | Total to execute. The slice amounts always add up to exactly this. |
+| `num_slices` | Number of slices. |
+| `duration_ms` | Length of the schedule. The first slice starts at 0 and the last one at or before this offset. |
+| `size_jitter_bps` | Largest change to a slice's amount, in basis points (1/10,000) of the mean slice size. At most 10,000. |
+| `time_jitter_bps` | Largest change to an interval between slices, in basis points of the mean interval. At most 10,000. |
+| `min_slice` | Smallest allowed slice (0 is treated as 1). |
+
+With both jitters at 0 the result is the equal-slice schedule: `total_amount / num_slices` per slice, the remainder in the last slice, and slice `i` at `i × (duration_ms / num_slices)`. With jitter, the changes to the amounts add up to zero and so do the changes to the intervals, so the total and the last offset stay the same; offsets stay strictly increasing. The function returns an error instead of a schedule when `num_slices` is 0, a jitter is above 10,000 bps, the mean slice is below `min_slice`, or the window is too short to give every slice its own millisecond.
+
+**What jitter hides and what it does not.** Jitter removes the constant slice size and the fixed spacing that make an equal-slice TWAP easy to pick out of the trade history. It does not hide the number of slices, the total size, the overall window, the market or the wallet that sends the trades. Someone who sees the first few slices can still guess the rest of the order from these, so jitter is one layer, not a privacy guarantee.
+
 ## VWAP (Volume-Weighted Average Price)
 
 ### Algorithm Description

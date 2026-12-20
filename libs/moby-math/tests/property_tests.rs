@@ -214,6 +214,56 @@ proptest! {
     }
 
     #[test]
+    fn test_randomized_twap_schedule_properties(
+        total_amount in 1u64..=Price::MAX_WHALE_AMOUNT,
+        num_slices in 1u32..200,
+        duration_ms in 0u64..86_400_000,
+        size_jitter_bps in 0u32..=10_000,
+        time_jitter_bps in 0u32..=10_000,
+        min_slice in 0u64..1_000_000,
+        seed in any::<u64>()
+    ) {
+        let params = moby_math::ScheduleParams {
+            total_amount,
+            num_slices,
+            duration_ms,
+            size_jitter_bps,
+            time_jitter_bps,
+            min_slice,
+        };
+        let n = u64::from(num_slices);
+        let mean_size = total_amount / n;
+        let min_allowed = min_slice.max(1);
+        let feasible = mean_size >= min_allowed && (num_slices == 1 || duration_ms / n > 0);
+
+        match moby_math::randomized_twap_schedule(&params, seed) {
+            Ok(schedule) => {
+                prop_assert!(feasible);
+                prop_assert_eq!(schedule.len(), num_slices as usize);
+
+                // Amounts add up exactly, respect the minimum and stay within the jitter bound.
+                prop_assert_eq!(schedule.iter().map(|s| u128::from(s.amount)).sum::<u128>(), u128::from(total_amount));
+                let size_bound = u128::from(mean_size) * u128::from(size_jitter_bps) / 10_000;
+                for (i, slice) in schedule.iter().enumerate() {
+                    let base = if i + 1 == schedule.len() {
+                        total_amount - mean_size * (n - 1)
+                    } else {
+                        mean_size
+                    };
+                    prop_assert!(slice.amount >= min_allowed);
+                    prop_assert!(u128::from(slice.amount.abs_diff(base)) <= size_bound);
+                }
+
+                // Offsets start at 0, strictly increase and end within the duration.
+                prop_assert_eq!(schedule[0].offset_ms, 0);
+                prop_assert!(schedule.windows(2).all(|w| w[0].offset_ms < w[1].offset_ms));
+                prop_assert!(schedule.last().unwrap().offset_ms <= duration_ms);
+            }
+            Err(_) => prop_assert!(!feasible),
+        }
+    }
+
+    #[test]
     fn test_price_percentage_change_properties(
         old_price in 1.0f64..10_000.0,
         new_price in 1.0f64..10_000.0
