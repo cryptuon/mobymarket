@@ -12,6 +12,7 @@ No version has been tagged yet. Moby Market is a research prototype: `moby-math`
 ### Added
 
 - `moby-math`: fixed-point and slippage math, with a randomised TWAP schedule (seeded size and timing jitter) (#36).
+- `moby-audit`: a signed, append-only post-trade disclosure log. Entries record the market, kind, time, price and a size bucket (never the exact size), are exported only after a delay, and are chained by SHA-256 and signed with Ed25519; `verify` rejects edited, removed, reordered or re-signed entries and entries cut off the end (#44).
 - A Vue frontend prototype with demo data.
 - CI (check and test) and a scheduled `cargo audit` workflow.
 

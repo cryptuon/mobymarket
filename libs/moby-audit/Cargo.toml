@@ -1,0 +1,26 @@
+[package]
+name = "moby-audit"
+version = "0.1.0"
+edition = "2021"
+description = "Signed, append-only post-trade disclosure log"
+authors = ["Cryptuon Research <contact@cryptuon.com>"]
+license = "MIT"
+homepage = "https://mobymarket.cryptuon.com/"
+documentation = "https://docs.cryptuon.com/mobymarket/"
+repository = "https://github.com/cryptuon/mobymarket"
+keywords = ["defi", "solana", "audit", "disclosure", "ed25519"]
+
+[dependencies]
+ed25519-dalek = "2.0"
+sha2 = "0.10"
+hex = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "1.0"
+
+[dev-dependencies]
+rand = "0.8"
+
+[lib]
+name = "moby_audit"
+path = "src/lib.rs"
