@@ -1,5 +1,8 @@
 # Moby Market
 
+[![CI](https://github.com/cryptuon/mobymarket/actions/workflows/ci.yml/badge.svg)](https://github.com/cryptuon/mobymarket/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/cryptuon/mobymarket)](LICENSE)
+
 **[🌐 Site](https://mobymarket.cryptuon.com/) · [📚 Docs](https://docs.cryptuon.com/mobymarket/) · [🔬 Cryptuon Research](https://github.com/cryptuon)**
 
 > **Active development.** MobyMarket is under active development. APIs,
