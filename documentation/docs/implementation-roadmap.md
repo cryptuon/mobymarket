@@ -610,7 +610,6 @@ Launch Sequence:
 
 Go-Live Metrics:
 ├─ System uptime >99.9%
-├─ Average latency <400ms
 ├─ Zero critical security issues
 ├─ Customer satisfaction >8.5/10
 ├─ Daily volume >$10M within 30 days
@@ -854,7 +853,6 @@ Mitigation Strategies:
 ```
 Performance KPIs:
 ├─ System uptime: >99.9%
-├─ Average latency: <400ms
 ├─ Throughput: >1,000 orders/second
 ├─ Gas efficiency: <100k CU average
 ├─ Settlement success rate: >99.9%
