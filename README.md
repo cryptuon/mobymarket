@@ -1,194 +1,133 @@
-# Moby Market
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
+    <img src=".github/assets/banner-light.svg" alt="Moby Market: research prototype for institutional DeFi on Solana" width="100%">
+  </picture>
+</p>
 
-[![CI](https://github.com/cryptuon/mobymarket/actions/workflows/ci.yml/badge.svg)](https://github.com/cryptuon/mobymarket/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/cryptuon/mobymarket)](LICENSE)
+<p align="center">
+  <a href="https://github.com/cryptuon/mobymarket/actions/workflows/ci.yml"><img src="https://github.com/cryptuon/mobymarket/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/status-research-orange" alt="Status: research prototype">
+  <img src="https://img.shields.io/badge/token-none-lightgrey" alt="Token: none">
+  <a href="https://github.com/cryptuon/mobymarket/issues?q=is%3Aopen+label%3A%22good+first+issue%22"><img src="https://img.shields.io/github/issues/cryptuon/mobymarket/good%20first%20issue?label=good%20first%20issues" alt="Good first issues"></a>
+  <a href="https://github.com/cryptuon/mobymarket/discussions"><img src="https://img.shields.io/github/discussions/cryptuon/mobymarket" alt="Discussions"></a>
+  <img src="https://img.shields.io/badge/rust-stable-orange" alt="Rust stable">
+</p>
 
-**[🌐 Site](https://mobymarket.cryptuon.com/) · [📚 Docs](https://docs.cryptuon.com/mobymarket/) · [🔬 Cryptuon Research](https://github.com/cryptuon)**
+<p align="center">
+  <a href="https://docs.cryptuon.com/mobymarket/">Docs</a> ·
+  <a href="https://mobymarket.cryptuon.com/">Website</a> ·
+  <a href="https://github.com/orgs/cryptuon/projects/1">Roadmap board</a> ·
+  <a href="https://github.com/cryptuon/mobymarket/discussions">Discussions</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="https://github.com/cryptuon/talent">Talent hub</a>
+</p>
 
-> **Active development.** MobyMarket is under active development. APIs,
-> schemas, and on-chain layouts may change between releases.
-> Production use at your own risk. Issues and PRs welcome.
+## What Moby Market is
 
-> **The execution leg for institutional DeFi and tokenized RWAs on Solana.**
+**Moby Market** is a research prototype for institutional DeFi on Solana: TWAP/VWAP execution, OTC and dark-pool designs, and privacy pools. Today it is a set of design documents plus Rust libraries at different stages; only `moby-math` (fixed-point price and slippage math) builds and is tested. It is for researchers and Rust contributors interested in how large orders could be executed on-chain without market impact or information leakage.
 
-> **Status, December 2026: research prototype.** This repo is a design plus Rust libraries
-> at different stages. `moby-math` (fixed-point and slippage math) builds and is tested in
-> CI. The privacy, types, oracle and trading crates **do not compile yet**, the
-> zero-knowledge proof and Pedersen commitment code are **mock implementations** (proof
-> verification always succeeds), and there are **no on-chain programs** in the repo. Dark
-> pools, RFQ and the OTC marketplace are designs, not code. See [Status](#status) and the
-> [open issues](https://github.com/cryptuon/mobymarket/issues).
+Why it matters: real-world-asset tokenization and institutional DeFi both hit the same wall in 2026. Tokenizing a treasury or credit fund is well understood; moving size in and out of it without front-running, market impact or a custodial OTC desk is not. Moby Market explores that execution leg in open source.
 
-- Marketing site: <https://mobymarket.cryptuon.com/>
-- Documentation: <https://docs.cryptuon.com/mobymarket/>
-- Source: <https://github.com/cryptuon/mobymarket>
-- Roadmap & production path: [`ROADMAP.md`](./ROADMAP.md)
+> **Status, December 2026: research prototype.** Nothing has been deployed, audited or used with real funds. The privacy, types, oracle and trading crates **do not compile yet**, the zero-knowledge proof and Pedersen commitment code are **mock implementations** (proof verification always succeeds), and there are **no on-chain programs** in the repo. Do not rely on any privacy property of this code.
 
-## Why this matters in 2026
+<p align="center"><img src=".github/assets/terminal.svg" alt="Terminal session: running the moby-math test suite, the one crate that builds today" width="860"></p>
 
-The two biggest structural shifts in on-chain finance — **real-world-asset (RWA)
-tokenization** and **institutional DeFi adoption** — both hit the same wall: the
-*execution* wall. Tokenizing a treasury, a credit fund, or a corporate balance
-sheet is now well-understood. Moving size in and out of those positions without
-front-running, market impact, or information leakage is not. Public AMMs
-broadcast every order. CEX OTC desks reintroduce counterparty risk and custody
-trust. Intent frameworks solve routing but rarely solve privacy or block-sized
-OTC clearing.
+## Status
 
-Moby Market aims to be the missing execution leg: open-source Rust
-infrastructure that would let institutions and tokenized-RWA issuers trade
-whale-sized size on Solana with the three properties that matter to a
-treasurer, a fund desk, or a compliance officer:
+| Component | Status |
+|-----------|--------|
+| `moby-math` | Builds; unit, integration and property tests run in CI |
+| `moby-types` | Does not compile against Anchor 1.x yet |
+| `moby-oracle` | Does not compile (modules declared but missing) |
+| `moby-trading` | Blocked on `moby-types` |
+| `moby-privacy` | Does not compile; ZK proofs and Pedersen commitments are mocks (SHA-256 hashes, verification always returns true) |
+| `moby-bridge`, `moby-dex`, `moby-governance`, `platform` | Drafts outside the Cargo workspace |
+| On-chain programs (Anchor) | Not started in this repo |
+| Dark pool, RFQ, OTC marketplace | Design documents only |
+| Frontend (`frontend/`) | Vue UI prototype with demo data; the API server it expects (`localhost:3000`) is not in the repo |
 
-- **No market impact** — TWAP/VWAP shredding and OTC block clearing keep large
-  orders off the public price.
-- **No information leakage** — zero-knowledge privacy pools and stealth addresses
-  keep strategy confidential while selective disclosure keeps compliance provable.
-- **Intent-native** — a trader posts *what* they want; a solver network competes
-  on *how* to fill it, aligned with the 2026 move toward intent-based,
-  atomically-composable execution.
+**Token:** none exists. The draft token code in this repo is not deployed and has no value. Whether Moby Market ever has a token is for the community to decide by consensus; any token would be earned, never sold.
 
-If tokenized RWAs and institutional capital are the flow, Moby Market is meant
-to be the plumbing that moves that flow without leaving a wake.
+Work is tracked in [issues](https://github.com/cryptuon/mobymarket/issues) and on the [Cryptuon roadmap board](https://github.com/orgs/cryptuon/projects/1).
 
-## The Problem
+## How it works
 
-Institutional and RWA-sized trades break every assumption retail DeFi is built on:
+The diagram shows the crates as they exist in `libs/` and how they depend on each other. Solid boxes compile; dashed boxes do not compile yet, are drafts outside the workspace, or are planned.
 
-- **You get front-run** - Every large order risks being sandwiched by MEV bots
-- **You move markets** - Large trades cause severe slippage on public pools
-- **Everyone watches** - Public positions telegraph strategy to competitors
-- **No counterparties** - Hard to find institutions to take the other side of size
-- **Compliance friction** - Institutional and RWA flow needs an audit trail without doxxing the trader
-- **Custodial OTC** - CEX OTC desks solve impact but reintroduce counterparty and custody trust
-- **Retail-grade tools** - Current DeFi UX feels like a toy compared to TradFi
+```mermaid
+flowchart TB
+    math["libs/moby-math - fixed-point price, slippage, TWAP schedule math (builds, tested)"]
+    types["libs/moby-types - Anchor account, order and event types (does not compile)"]
+    oracle["libs/moby-oracle - oracle aggregation, manipulation checks (does not compile)"]
+    trading["libs/moby-trading - TWAP/VWAP execution, matching, risk, fees (blocked)"]
+    privacy["libs/moby-privacy - privacy pools, stealth addresses, nullifiers (mock crypto, does not compile)"]
+    drafts["libs/moby-bridge, moby-dex, moby-governance, platform/ (drafts outside workspace)"]
+    programs["Anchor on-chain programs (planned)"]
+    venues["OTC marketplace, RFQ, dark pool (design docs only)"]
+    frontend["frontend/ - Vue 3 UI prototype with demo data"]
 
-## The Solution (design)
+    math --> types
+    types --> trading
+    oracle --> trading
+    math --> trading
+    trading -.-> programs
+    privacy -.-> programs
+    programs -.-> venues
+    frontend -. "expects an API server not in the repo" .-> venues
+    drafts -.-> programs
 
-Moby Market is designed as open-source execution infrastructure where
-institutions and tokenized-RWA issuers can:
-
-**Trade real size without moving markets, without leaking strategy, and without
-giving up custody.**
-
-## How We Plan to Solve It
-
-None of the features in this section are usable end to end today; see [Status](#status).
-
-### Find Real Counterparties
-*"I need to sell $50M SOL but can't find buyers"*
-
-- **OTC Marketplace**: Connect directly with institutions and market makers
-- **Request-for-Quote**: Get competitive quotes from multiple counterparties
-- **Dark Pools**: Trade without revealing your size until matched
-- **One-Click**: Post your order, get quotes, execute — that simple
-
-### Trade Without Moving Markets
-*"My $10M trade just moved SOL price 5%"*
-
-- **TWAP**: Spread your order over hours/days with smart timing
-- **VWAP**: Execute based on natural market volume patterns
-- **Smart Routing**: Split across multiple venues automatically
-- **Set & Forget**: "Sell $10M over 4 hours" — done
-
-### Keep Your Strategy Private
-*"Everyone front-runs me because they see my trades coming"*
-
-- **Zero-Knowledge Proofs**: Trade without revealing amounts or timing (planned; current proof code is a mock)
-- **Stealth Mode**: Your trades look like noise to observers
-- **Privacy Pools**: Mix with other whales for larger anonymity sets
-
-### Stay Compliant
-*"I need regulatory compliance but can't sacrifice privacy"*
-
-- **Selective Disclosure**: Prove compliance without revealing details
-- **Jurisdiction Proofs**: Show you're accredited without revealing location
-- **Audit Trail**: Full compliance reporting when needed
-- **Compliance-aware design**: intended for institutional compliance requirements (not reviewed by any regulator)
-
-## Illustrative Examples
-
-These are scenarios the platform is designed to support; numbers are
-targets the architecture is built around, not measured production results.
-
-### Example 1: Pension Fund Selling $100M SOL
-*"We need to liquidate without crashing the price"*
-
-```
-1. Click "TWAP Order"
-2. Enter: Sell $100M SOL over 48 hours
-3. System automatically:
-   - Splits into hundreds of randomised chunks
-   - Routes across multiple venues
-   - Executes when liquidity is deep
-4. Goal: sub-1% realised slippage vs double-digit slippage on naive AMM swaps
+    style types stroke-dasharray: 5 5
+    style oracle stroke-dasharray: 5 5
+    style trading stroke-dasharray: 5 5
+    style privacy stroke-dasharray: 5 5
+    style drafts stroke-dasharray: 5 5
+    style programs stroke-dasharray: 5 5
+    style venues stroke-dasharray: 5 5
 ```
 
-### Example 2: Hedge Fund Private Position Building
-*"We're accumulating ETH but can't let competitors know"*
+## Features
 
-```
-1. Enable "Stealth Mode"
-2. Set target: Buy $50M ETH over 1 week
-3. Orders are:
-   - Mixed with other traders
-   - Split across multiple addresses
-   - Timing randomised to avoid detection
-4. Goal: position built with minimal alpha leakage
-```
+| Feature | Status | Link |
+|---|---|---|
+| Fixed-point price, basis-point and decimal-normalisation math with checked arithmetic | ✅ | [`libs/moby-math`](libs/moby-math/) |
+| Slippage modelling, TWAP cost estimation and order chunking math | ✅ | [`libs/moby-math`](libs/moby-math/) |
+| TWAP/VWAP execution engine, order matching, risk and fees | 🚧 code exists, does not compile | [`libs/moby-trading`](libs/moby-trading/) |
+| Oracle aggregation and manipulation detection | 🚧 code exists, does not compile | [`libs/moby-oracle`](libs/moby-oracle/) |
+| Privacy pools, stealth addresses, selective-disclosure compliance | 🚧 mock cryptography only | [`libs/moby-privacy`](libs/moby-privacy/) |
+| Vue 3 trading UI | 🚧 demo data only | [`frontend/`](frontend/) |
+| OTC marketplace, request-for-quote, dark pools | 📋 | [OTC design](docs/otc-trading.md) |
+| Anchor on-chain programs | 📋 | [Solana programs design](docs/solana-programs.md) |
+| Intent-based execution with a solver network | 📋 | [ROADMAP.md](ROADMAP.md) |
+| Cross-chain execution (Ethereum, Arbitrum, Base) | 📋 | [ROADMAP.md](ROADMAP.md) |
 
-### Example 3: Institution Cross-Chain Rebalancing
-*"Move $200M from Ethereum to Solana efficiently"*
+## Quick start
 
-```
-1. Post RFQ: ETH → SOL, $200M size
-2. Get quotes from competing market makers
-3. Accept best quote
-4. Settlement happens atomically across chains
-5. Goal: professional execution with institutional pricing
-```
+Prerequisites: Rust stable (pinned by `rust-toolchain.toml`). There are no on-chain programs yet, so the Solana and Anchor CLIs are not needed.
 
-### Example 4: Tokenized-RWA Issuer Rebalancing a Portfolio
-*"We hold tokenized T-bills and private credit and need to rotate size on-chain"*
+```bash
+git clone https://github.com/cryptuon/mobymarket.git
+cd mobymarket
 
-```
-1. Post a TradingIntent: rotate $75M from token A into token B
-2. System chooses the cheapest path per leg:
-   - OTC block clearing where a counterparty exists
-   - TWAP/VWAP shredding where it must touch venues
-3. Amounts stay Pedersen-committed; a selective-disclosure proof
-   satisfies the fund's own compliance and audit obligations
-4. Goal: rebalance a tokenized book without printing the trade
-   to the rest of the market
+# What CI runs (only moby-math compiles today)
+cargo metadata --format-version 1 > /dev/null
+cargo check -p moby-math --all-targets
+cargo test -p moby-math
+cargo clippy -p moby-math --all-targets   # informational in CI
 ```
 
-## Design Targets
+`cargo build --workspace` fails today because `moby-types`, `moby-oracle`, `moby-trading` and `moby-privacy` do not compile; each has an open issue.
 
-These are the design goals of the architecture, not measured production
-metrics. The system is pre-mainnet.
+Frontend (separate Node package, demo data):
 
-### Save on Slippage
-- **Typical retail DeFi**: 5–15% slippage on large orders
-- **Moby Market target**: <0.1% slippage on whale-sized orders
-- **Mechanism**: TWAP/VWAP shredding, smart routing, OTC clearing
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-### Professional Speed
-- **Order Confirmation target**: <400ms
-- **Settlement**: minutes vs hours on TradFi
-- **Always On**: 24/7/365
-
-### Institutional Security
-- **Multi-signature controls** on privileged actions
-- **Formal verification** targeted for critical paths
-- **Regulatory-ready** compliance modules
-- **Emergency Controls**: pause mechanisms for incident response
-
-### Deep Liquidity (design target)
-- **Cross-Chain**: access liquidity across major chains
-- **OTC Network**: direct access to whale counterparties
-- **Aggregated** across Solana venues such as Raydium, Orca and Phoenix (planned; no venue integrations exist yet)
-
-## Repository Layout
+## Project layout
 
 ```
 .
@@ -200,110 +139,24 @@ metrics. The system is pre-mainnet.
 │   ├── moby-trading    # TWAP, VWAP, smart routing (blocked on moby-types)
 │   ├── moby-privacy    # Privacy pools, stealth addresses; mock proofs (does not compile yet)
 │   └── moby-bridge, moby-dex, moby-governance   # drafts, not in the Cargo workspace
-├── platform/           # Higher-level platform crate + examples
-├── frontend/           # Web frontend (separate package)
+├── platform/           # Higher-level platform crate draft (outside the workspace)
+├── frontend/           # Vue 3 + Vite UI prototype (separate package)
 ├── documentation/      # MkDocs Material site (docs.cryptuon.com/mobymarket)
 ├── docs/               # Long-form design docs (Markdown)
-└── scripts/            # build.sh, test.sh
+└── scripts/            # build.sh, test.sh (assume the full workspace builds; prefer the commands above)
 ```
 
-## Quickstart
+## Contributing
 
-Prerequisites:
+Most of this repo is waiting for someone to make it compile, and each crate is a well-scoped Rust problem.
 
-- Rust stable (see `rust-toolchain.toml`)
+- Start with an issue labelled [`good first issue`](https://github.com/cryptuon/mobymarket/issues?q=is%3Aopen+label%3A%22good+first+issue%22), or one labelled [`agent-ready`](https://github.com/cryptuon/mobymarket/issues?q=is%3Aopen+label%3Aagent-ready) (scoped with files and "Done when" criteria, for humans and coding agents alike).
+- If your PR makes a crate compile, add `-p <crate>` to the CI steps in the same PR.
+- All open work is on the [roadmap board](https://github.com/orgs/cryptuon/projects/1). Questions and ideas go to [Discussions](https://github.com/cryptuon/mobymarket/discussions).
+- [AGENTS.md](AGENTS.md) has the exact commands and conventions (checked arithmetic, no mock crypto presented as real); [CONTRIBUTING.md](CONTRIBUTING.md) has the PR flow.
+- Looking for longer-term involvement? See the [Cryptuon talent hub](https://github.com/cryptuon/talent).
 
-There are no on-chain programs in the repo yet, so the Solana and Anchor CLIs are not needed.
-
-Clone and build the Rust workspace:
-
-```bash
-git clone https://github.com/cryptuon/mobymarket.git
-cd mobymarket
-
-# What CI runs (only moby-math compiles today)
-cargo check -p moby-math --all-targets
-cargo test -p moby-math
-```
-
-Frontend (separate Node package):
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-## Documentation
-
-Full documentation lives at <https://docs.cryptuon.com/mobymarket/>.
-
-### For Traders
-- **[Whale Trading Guide](./docs/whale-trading-guide.md)** — How to trade your size without moving markets
-- **[Finding Counterparties](./docs/otc-trading.md)** — Access the institutional OTC network
-- **[Privacy Trading](./docs/privacy-trading.md)** — Keep your strategy confidential
-
-### For Institutions
-- **[Institutional Onboarding](./docs/institutional-setup.md)** — White-glove setup process
-- **[API Reference](./docs/api-reference.md)** — Connect your existing systems
-- **Support**: contact@cryptuon.com
-
-### For Market Makers
-- **[Market Maker Guide](./docs/market-maker-guide.md)** — Earn fees providing liquidity
-- **[Technical Integration](./docs/developer-guide.md)** — Build your own tools
-
-### Upcoming Docs
-The following guides are planned and will land as the corresponding subsystems
-mature:
-
-- Compliance Guide (selective disclosure, jurisdiction proofs)
-- Risk Management (institutional risk controls)
-- RFQ System (deep dive on the request-for-quote flow)
-
-## Roadmap
-
-The vision, milestones, and — importantly — the **cheapest path to production**
-live in [`ROADMAP.md`](./ROADMAP.md). Read that first if you want to understand
-where this is going and what has to be true before real institutional or RWA
-flow can settle on it.
-
-The lower-level phasing is described in detail in
-[`documentation/docs/implementation-roadmap.md`](./documentation/docs/implementation-roadmap.md)
-and [`documentation/docs/implementation-order.md`](./documentation/docs/implementation-order.md).
-Early roadmap, in order:
-
-- **OTC + execution**: OTC marketplace on Solana, TWAP/VWAP execution
-- **Privacy**: zero-knowledge privacy pools, stealth trading modes
-- **Intent-native execution**: intent-based trading and a competitive solver network
-- **RWA & institutional rails**: selective-disclosure compliance controls for tokenized-RWA and institutional flow
-- **Multi-chain**: Ethereum, Arbitrum, Base support via cross-chain atomic swaps
-
-Dates are intentionally not pinned in the README; the roadmap docs above
-track current sequencing.
-
-## Status
-
-MobyMarket is a **research prototype**. Nothing has been deployed, audited or
-used with real funds.
-
-**Token:** none exists. The draft token code in this repo is not deployed and has no value. Whether Moby Market ever has a token is for the community to decide by consensus; any token would be earned, never sold.
-
-| Component | Status |
-|-----------|--------|
-| `moby-math` | Builds; 38 tests run in CI |
-| `moby-types` | Does not compile against Anchor 1.x yet |
-| `moby-oracle` | Does not compile (modules declared but missing) |
-| `moby-trading` | Blocked on `moby-types` |
-| `moby-privacy` | Does not compile; ZK proofs and Pedersen commitments are mocks (SHA-256 hashes, verification always returns true) |
-| `moby-bridge`, `moby-dex`, `moby-governance`, `platform` | Drafts outside the Cargo workspace |
-| On-chain programs (Anchor) | Not started in this repo |
-| Dark pool, RFQ, OTC marketplace | Design documents only |
-| Frontend (`frontend/`) | Vue UI prototype with demo data; the API server it expects (`localhost:3000`) is not in the repo |
-
-Do not rely on any privacy property of this code. Work is tracked in
-[issues](https://github.com/cryptuon/mobymarket/issues) and on the
-[Cryptuon roadmap board](https://github.com/orgs/cryptuon/projects/1).
-Contributor guide: [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+Cryptuon Research is community-driven, with no company behind it; mainnet deployments and tokens happen only by community consensus ([charter](https://github.com/cryptuon/.github/blob/main/CHARTER.md)).
 
 ## Contributors
 
@@ -314,16 +167,81 @@ or browse the [roadmap board](https://github.com/orgs/cryptuon/projects/1) to jo
 
 See the [org-wide contributors wall](https://github.com/cryptuon/.github/blob/main/CONTRIBUTORS.md).
 
-## Contact
+## Reference
 
-- **Institutions**: contact@cryptuon.com
-- **Security**: contact@cryptuon.com
-- **Support**: contact@cryptuon.com
+### The problem
 
-## License
+Institutional and RWA-sized trades break assumptions retail DeFi is built on:
 
-MIT — see [LICENSE_HEADER.txt](./LICENSE_HEADER.txt) and per-crate
-metadata.
+- **Front-running**: every large order risks being sandwiched by MEV bots.
+- **Market impact**: large trades cause severe slippage on public pools.
+- **Information leakage**: public positions telegraph strategy to competitors.
+- **No counterparties**: it is hard to find institutions to take the other side of size.
+- **Compliance friction**: institutional and RWA flow needs an audit trail without doxxing the trader.
+- **Custodial OTC**: CEX OTC desks solve impact but reintroduce counterparty and custody trust.
+
+### The design
+
+None of this is usable end to end today; see [Status](#status).
+
+- **Find counterparties**: an OTC marketplace, request-for-quote from multiple market makers, and dark pools that hide size until matched.
+- **Trade without moving markets**: TWAP over hours or days, VWAP following natural volume, and smart routing across venues.
+- **Keep strategy private**: zero-knowledge proofs (planned; current proof code is a mock), stealth trading and privacy pools.
+- **Stay compliant**: selective disclosure, jurisdiction proofs and an audit trail. Compliance-aware design only; not reviewed by any regulator.
+- **Intent-native**: a trader posts *what* they want; a solver network competes on *how* to fill it.
+
+<details>
+<summary>Illustrative scenarios (design targets, not measured results)</summary>
+
+These are scenarios the platform is designed to support; numbers are targets the architecture is built around, not measured production results.
+
+**Pension fund selling $100M SOL.** Place a TWAP order to sell $100M SOL over 48 hours. The system splits it into hundreds of randomised chunks, routes across multiple venues and executes when liquidity is deep. Goal: sub-1% realised slippage vs double-digit slippage on naive AMM swaps.
+
+**Hedge fund building a private position.** Enable stealth mode and buy $50M ETH over one week. Orders are mixed with other traders, split across multiple addresses and timing-randomised. Goal: position built with minimal alpha leakage.
+
+**Cross-chain rebalancing.** Post an RFQ for ETH to SOL at $200M size, get quotes from competing market makers, accept the best quote and settle atomically across chains.
+
+**Tokenized-RWA issuer rotating a portfolio.** Post a `TradingIntent` to rotate $75M from token A into token B. The system clears via OTC where a counterparty exists and TWAP/VWAP where it must touch venues; amounts stay Pedersen-committed and a selective-disclosure proof satisfies compliance and audit obligations.
+
+</details>
+
+<details>
+<summary>Design targets (goals of the architecture, not measurements; the system is pre-mainnet)</summary>
+
+- **Slippage**: typical retail DeFi sees 5–15% slippage on large orders; the Moby Market target is <0.1% on whale-sized orders via TWAP/VWAP shredding, smart routing and OTC clearing.
+- **Speed**: order confirmation target <400ms; settlement in minutes; always on.
+- **Security**: multi-signature controls on privileged actions, formal verification targeted for critical paths, compliance modules, pause mechanisms for incident response.
+- **Liquidity**: cross-chain access, a direct OTC network, and aggregation across Solana venues such as Raydium, Orca and Phoenix (planned; no venue integrations exist yet).
+
+</details>
+
+### Roadmap
+
+The vision, milestones and the conditions that gate each step live in [`ROADMAP.md`](ROADMAP.md). Lower-level phasing is in [`documentation/docs/implementation-roadmap.md`](documentation/docs/implementation-roadmap.md) and [`documentation/docs/implementation-order.md`](documentation/docs/implementation-order.md). Early sequencing, with no dates pinned:
+
+- **OTC + execution**: OTC marketplace on Solana, TWAP/VWAP execution
+- **Privacy**: zero-knowledge privacy pools, stealth trading modes
+- **Intent-native execution**: intent-based trading and a competitive solver network
+- **RWA & institutional rails**: selective-disclosure compliance controls
+- **Multi-chain**: Ethereum, Arbitrum, Base via cross-chain atomic swaps
+
+### Documentation
+
+Full documentation lives at <https://docs.cryptuon.com/mobymarket/>. Design docs in this repo:
+
+- [Whale trading guide](docs/whale-trading-guide.md): trading size without moving markets (design)
+- [Finding counterparties](docs/otc-trading.md): the OTC network design
+- [Privacy trading](docs/privacy-trading.md) and [privacy features](docs/privacy-features.md)
+- [Institutional setup](docs/institutional-setup.md) (design notes)
+- [API reference](docs/api-reference.md) (design)
+- [Market maker guide](docs/market-maker-guide.md) and [technical integration](docs/developer-guide.md)
+- [Architecture](docs/architecture.md), [execution algorithms](docs/execution-algorithms.md), [Solana programs](docs/solana-programs.md), [security](docs/security.md)
+
+Planned guides: compliance (selective disclosure, jurisdiction proofs), risk management, and an RFQ deep dive.
+
+### Contact
+
+contact@cryptuon.com for questions and security reports (see [SECURITY.md](SECURITY.md)).
 
 ---
 
@@ -335,6 +253,4 @@ metadata.
 
 Docs: [docs.cryptuon.com/mobymarket](https://docs.cryptuon.com/mobymarket/) · Contact: [contact@cryptuon.com](mailto:contact@cryptuon.com)
 
----
-
-*The execution leg for institutional DeFi and tokenized RWAs.*
+Part of [Cryptuon Research](https://www.cryptuon.com). MIT licensed. See [LICENSE](LICENSE).
