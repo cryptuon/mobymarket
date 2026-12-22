@@ -209,7 +209,6 @@ These are scenarios the platform is designed to support; numbers are targets the
 <summary>Design targets (goals of the architecture, not measurements; the system is pre-mainnet)</summary>
 
 - **Slippage**: typical retail DeFi sees 5–15% slippage on large orders; the Moby Market target is <0.1% on whale-sized orders via TWAP/VWAP shredding, smart routing and OTC clearing.
-- **Speed**: order confirmation target <400ms; settlement in minutes; always on.
 - **Security**: multi-signature controls on privileged actions, formal verification targeted for critical paths, compliance modules, pause mechanisms for incident response.
 - **Liquidity**: cross-chain access, a direct OTC network, and aggregation across Solana venues such as Raydium, Orca and Phoenix (planned; no venue integrations exist yet).
 
