@@ -8,8 +8,8 @@ These match `.github/workflows/ci.yml` and `.github/workflows/security.yml`.
 
 ```sh
 cargo metadata --format-version 1 > /dev/null   # the workspace dependency graph must resolve
-cargo check -p moby-math --all-targets           # only moby-math compiles today
-cargo test -p moby-math
+cargo check -p moby-math -p moby-audit --all-targets   # the crates that compile today
+cargo test -p moby-math -p moby-audit
 cargo clippy -p moby-math --all-targets          # informational in CI for now
 cargo generate-lockfile && cargo audit           # security workflow (see ignored advisories there)
 ```
@@ -24,6 +24,7 @@ Frontend (separate package): `cd frontend && npm install && npm run dev`.
 
 - `libs/` (Cargo workspace members):
   - `moby-math`: fixed-point price and slippage math. Builds; unit, integration and property tests.
+  - `moby-audit`: signed, append-only post-trade disclosure log (size buckets, publication delay, chain and head verification). Builds; unit and integration tests.
   - `moby-types`: shared Anchor account/event/order types. Needs `declare_id!` and `InitSpace` fixes for Anchor 1.x.
   - `moby-oracle`: oracle aggregation. Declares modules whose files are missing.
   - `moby-trading`: TWAP/VWAP/smart execution, matching, risk, fees. Depends on `moby-types` and `moby-oracle`.

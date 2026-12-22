@@ -596,6 +596,22 @@ impl ComplianceModule {
 }
 ```
 
+## Post-Trade Disclosure Log
+
+`libs/moby-audit` keeps a signed, append-only record of settled trades that an auditor can check without learning who traded. Unlike the selective-disclosure types above, it uses real cryptography (Ed25519 signatures and SHA-256 hashes) and is tested. It is a library: nothing in Moby calls it yet.
+
+**What is disclosed.** For each RFQ fill, block cross and completed TWAP order: the market, the kind of trade, the execution time, the price, and a size bucket (for example 100,000 to 1,000,000 base units) chosen by the operator. The exact size, the parties, their wallets and the settlement transaction are not recorded.
+
+**When.** Each entry has a publication time, `executed_at + delay_secs`. `DisclosureLog::export(now)` returns only the entries whose publication time has passed. Trades are appended in execution order, so an export is always the oldest part of the log and can be checked on its own.
+
+**To whom.** Whoever the operator publishes the export to, for example a regulator, an auditor or the public. The operator also publishes the log's public key through a channel the recipient already trusts. The export (JSON Lines, one entry per line) comes with a signed head that names its last entry.
+
+**What a recipient can check.** `moby_audit::verify(records, head, key)` checks that the entries are numbered 1, 2, 3 and so on, that each one points at the hash of the one before, that its content matches its hash, that it is signed by the operator's key, and that the signed head names the last entry. So an edited, removed, reordered or re-signed entry is rejected, and so are entries cut off the end.
+
+**What it does not show.** The log proves that the published entries are the ones the operator recorded, unchanged. It cannot show that the operator recorded every trade. In a thin market a size bucket and a time can still point to one participant, so choose wide buckets and a long enough delay. Keep the signing key out of the trading hosts and rotate it with a new log.
+
+The design is based on the audit ledger in [esploro-group/eventindex](https://github.com/esploro-group/eventindex) (`crates/audit`).
+
 ## API Reference
 
 ### Privacy Operations

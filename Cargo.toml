@@ -5,6 +5,7 @@ members = [
     "libs/moby-types",
     "libs/moby-trading",
     "libs/moby-privacy",
+    "libs/moby-audit",
 ]
 
 resolver = "2"
