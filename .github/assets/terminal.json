@@ -1,0 +1,9 @@
+{
+  "title": "mobymarket",
+  "cwd": ".",
+  "env": {"CARGO_TARGET_DIR": "/tmp/moby-term", "RUSTFLAGS": "-Awarnings"},
+  "steps": [
+    {"cmd": "# Only moby-math compiles today: fixed-point price, slippage and TWAP math"},
+    {"cmd": "cargo test -q -p moby-math 2>/dev/null", "show": "cargo test -q -p moby-math", "max_lines": 16, "timeout": 600}
+  ]
+}

@@ -317,7 +317,6 @@ pub struct PriceOracle {
 ### 8.1 Target Specifications
 
 - **Throughput**: 1,000+ orders/second
-- **Latency**: <400ms execution confirmation
 - **Slippage**: <0.1% for orders up to $10M
 - **Privacy Set**: Minimum 100 participants per pool
 - **Cross-chain Settlement**: <5 minutes average

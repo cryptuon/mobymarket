@@ -5,7 +5,6 @@
 ## Core Architecture Principles
 
 ### Performance First
-- **Target Latency**: <400ms from intent to execution confirmation
 - **Throughput**: 1,000+ orders/second sustained
 - **Availability**: 99.9% uptime with graceful degradation
 - **Scalability**: Handle $1B+ daily volume from day one
