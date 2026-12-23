@@ -3,15 +3,12 @@ use moby_audit::{
     parse_jsonl, verify, AuditError, DisclosureConfig, DisclosureLog, DisclosureRecord, LogHead,
     SizeBucket, SizeBuckets, TradeKind, TradeReport, VerifyError,
 };
-use rand::RngCore;
 
 const DELAY: u64 = 900;
 
 /// A fresh key for each test, generated at runtime. No key is stored in the repository.
 fn test_key() -> SigningKey {
-    let mut seed = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut seed);
-    SigningKey::from_bytes(&seed)
+    SigningKey::from_bytes(&rand::random())
 }
 
 fn config() -> DisclosureConfig {

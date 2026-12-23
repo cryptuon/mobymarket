@@ -8,7 +8,7 @@
 
 use crate::MathError;
 use rand::seq::SliceRandom;
-use rand::{Rng, SeedableRng};
+use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha20Rng;
 use serde::{Deserialize, Serialize};
 
@@ -143,7 +143,13 @@ fn jitter_bound(mean: u64, bps: u32) -> i128 {
 fn zero_sum_shifts(bounds: &[(i128, i128)], rng: &mut ChaCha20Rng) -> Vec<i128> {
     let mut shifts: Vec<i128> = bounds
         .iter()
-        .map(|&(low, high)| if low == high { low } else { rng.gen_range(low..=high) })
+        .map(|&(low, high)| {
+            if low == high {
+                low
+            } else {
+                rng.random_range(low..=high)
+            }
+        })
         .collect();
 
     let mut excess: i128 = shifts.iter().sum();
