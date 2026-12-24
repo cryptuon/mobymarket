@@ -4,8 +4,9 @@
   "description": "Research prototype for institutional DeFi on Solana: TWAP/VWAP execution, OTC and dark-pool designs, privacy pools.",
   "type": "module",
   "scripts": {
-    "dev": "vite --host",
+    "dev": "vite --config vite.demo.config.ts",
     "build": "vue-tsc && vite build",
+    "build:demo": "vite build --config vite.demo.config.ts",
     "preview": "vite preview",
     "test": "vitest",
     "test:ui": "vitest --ui",
@@ -30,7 +31,6 @@
     "@skeletonlabs/tw-plugin": "^0.3.1",
     "viem": "^2.1.1",
     "@wagmi/vue": "^0.0.1",
-    "@walletconnect/web3modal": "^4.0.5",
     "socket.io-client": "^4.7.4",
     "@tanstack/vue-query": "^5.17.19",
     "chart.js": "^4.4.1",

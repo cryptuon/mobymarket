@@ -1,6 +1,25 @@
 # 🐋 Moby Market Frontend
-> For a standalone local preview without a wallet, see the [analytics demo](../examples/analytics-demo/README.md).
+## Local analytics preview
 
+From the repository root with Node 22 or 24:
+
+```sh
+cd frontend
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite. Select Risk, switch to Portfolio, sort by
+Allocation and open Demo asset 2. Its weight is 35%. The cards use synthetic
+data. Nothing is deployed and privacy is mock-only. No wallet, backend, trading
+or signing is involved.
+
+Run `npm run build:demo` to bundle this preview. Run `npx playwright install chromium`
+or set CHROMIUM_PATH to a local browser, then run `npm run test:e2e`.
+The test blocks non-local requests. The original app still lacks routed
+views, so the full type-check and build remain separate from this preview.
+
+## Original application design (not the running preview)
 
 **Enterprise-Grade Whale Trading Platform** - The future of institutional DeFi trading.
 

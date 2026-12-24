@@ -367,3 +367,6 @@ backup/
 backups/
 .archive/
 archive/
+# Local browser test output
+/test-results/
+/playwright-report/
