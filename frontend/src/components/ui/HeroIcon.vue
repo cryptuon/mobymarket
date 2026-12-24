@@ -18,7 +18,7 @@ const iconComponent = computed(() => {
   const iconType = props.outline ? 'outline' : 'solid'
 
   return defineAsyncComponent(() =>
-    import(`@heroicons/vue/24/${iconType}/index.js`).then((module) => {
+    (props.outline ? import('@heroicons/vue/24/outline') : import('@heroicons/vue/24/solid')).then((module) => {
       const icon = module[props.name]
       if (!icon) {
         console.warn(`Icon "${props.name}" not found in heroicons/${iconType}`)
