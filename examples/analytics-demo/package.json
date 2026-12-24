@@ -1,0 +1,21 @@
+{
+  "name": "moby-analytics-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@heroicons/vue": "2.2.0",
+    "vue": "3.5.48",
+    "vue-router": "4.6.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@vitejs/plugin-vue": "5.2.4",
+    "tailwindcss": "3.4.19",
+    "vite": "5.4.21"
+  }
+}

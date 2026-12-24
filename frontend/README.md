@@ -1,4 +1,6 @@
 # 🐋 Moby Market Frontend
+> For a standalone local preview without a wallet, see the [analytics demo](../examples/analytics-demo/README.md).
+
 
 **Enterprise-Grade Whale Trading Platform** - The future of institutional DeFi trading.
 
