@@ -1,20 +1,21 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import tailwindcss from '@tailwindcss/vite'
 import { resolve } from 'path'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), tailwindcss()],
 
   resolve: {
     alias: {
-      '@': resolve(__dirname, 'src'),
-      '@components': resolve(__dirname, 'src/components'),
-      '@composables': resolve(__dirname, 'src/composables'),
-      '@stores': resolve(__dirname, 'src/stores'),
-      '@utils': resolve(__dirname, 'src/utils'),
-      '@types': resolve(__dirname, 'src/types'),
-      '@assets': resolve(__dirname, 'src/assets'),
-      '@views': resolve(__dirname, 'src/views'),
+      '@': resolve(import.meta.dirname, 'src'),
+      '@components': resolve(import.meta.dirname, 'src/components'),
+      '@composables': resolve(import.meta.dirname, 'src/composables'),
+      '@stores': resolve(import.meta.dirname, 'src/stores'),
+      '@utils': resolve(import.meta.dirname, 'src/utils'),
+      '@types': resolve(import.meta.dirname, 'src/types'),
+      '@assets': resolve(import.meta.dirname, 'src/assets'),
+      '@views': resolve(import.meta.dirname, 'src/views'),
     },
   },
 
@@ -24,14 +25,15 @@ export default defineConfig({
 
   build: {
     target: 'esnext',
-    minify: 'esbuild',
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor': ['vue', 'vue-router', 'pinia'],
-          'web3': ['viem', '@wagmi/vue'],
-          'ui': ['@headlessui/vue', '@heroicons/vue'],
-          'utils': ['date-fns', 'decimal.js', 'zod'],
+        codeSplitting: {
+          groups: [
+            { name: 'vendor', test: /node_modules[\\/](vue|vue-router|pinia)[\\/]/ },
+            { name: 'web3', test: /node_modules[\\/](viem|@wagmi[\\/]vue)[\\/]/ },
+            { name: 'ui', test: /node_modules[\\/]@(headlessui|heroicons)[\\/]vue[\\/]/ },
+            { name: 'utils', test: /node_modules[\\/](date-fns|decimal\.js|zod)[\\/]/ },
+          ],
         },
       },
     },

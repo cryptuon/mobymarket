@@ -42,7 +42,8 @@ const risk = {
 </template>
 
 <style>
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss' source(none);
+@source './*.vue';
+@source '../components/analytics/cards';
+@source '../components/ui';
 </style>

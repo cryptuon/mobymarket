@@ -1,21 +1,14 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import tailwind from 'tailwindcss'
+import tailwindcss from '@tailwindcss/vite'
 import { resolve } from 'path'
 
 export default defineConfig({
-  plugins: [vue()],
-  css: {
-    postcss: {
-      plugins: [
-        tailwind({ content: ['./src/demo/*.vue', './src/components/{analytics/cards,ui}/**/*.vue'] }),
-      ],
-    },
-  },
+  plugins: [vue(), tailwindcss()],
 
   resolve: {
     alias: {
-      '@components': resolve(__dirname, 'src/components'),
+      '@components': resolve(import.meta.dirname, 'src/components'),
     },
   },
 
@@ -25,7 +18,6 @@ export default defineConfig({
 
   build: {
     target: 'esnext',
-    minify: 'esbuild',
   },
 
   server: {
