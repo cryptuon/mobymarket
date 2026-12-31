@@ -26,3 +26,13 @@ updates:
       npm:
         patterns: ["*"]
     open-pull-requests-limit: 5
+    ignore:
+      # Skeleton 3+ is a rewrite (Tailwind 4 CSS themes, no tw-plugin); the original app uses the v2 API.
+      - dependency-name: "@skeletonlabs/skeleton"
+        update-types: ["version-update:semver-major"]
+      # tw-plugin is Skeleton v2's Tailwind plugin; 0.x minors are breaking, move it with Skeleton.
+      - dependency-name: "@skeletonlabs/tw-plugin"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # TypeScript 7 is outside typescript-eslint's supported range (<6.1).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
