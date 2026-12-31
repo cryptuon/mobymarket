@@ -42,7 +42,7 @@ ed25519-dalek = "3.0"
 
 # Collections and utilities
 indexmap = "2.0"
-smallvec = "1.11"
+smallvec = "2.0"
 
 # Feature-gated dependencies
 
